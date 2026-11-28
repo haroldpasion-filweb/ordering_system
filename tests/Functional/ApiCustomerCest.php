@@ -82,6 +82,52 @@ final class ApiCustomerCest
         $I->assertSame('validation_failed', $this->json($I)['error']['code']);
     }
 
+    public function accountSelfServiceUpdatesProfileAndRevokesTokens(FunctionalTester $I): void
+    {
+        $I->haveHttpHeader('Authorization', 'Bearer ' . $this->login($I, $this->customer->username));
+        $username = 'api_renamed_' . $this->suffix;
+        $email = 'renamed' . $this->suffix . '@api-customer.test';
+
+        $I->sendAjaxRequest('PATCH', '/index.php?r=api/auth/update-profile', [
+            'fullName' => 'Renamed Customer',
+            'username' => $username,
+            'email' => $email,
+        ]);
+        $I->seeResponseCodeIs(200);
+        $I->assertSame($username, $this->json($I)['data']['username']);
+
+        $newPassword = 'NewApiCustomer123!';
+        $I->sendAjaxPostRequest('/index.php?r=api/auth/change-password', [
+            'currentPassword' => self::PASSWORD,
+            'newPassword' => $newPassword,
+            'confirmPassword' => $newPassword,
+        ]);
+        $I->seeResponseCodeIs(200);
+
+        $I->sendAjaxGetRequest('/index.php?r=api/auth/profile');
+        $I->seeResponseCodeIs(401);
+
+        $I->sendAjaxPostRequest('/index.php?r=api/auth/login', [
+            'username' => $username,
+            'password' => $newPassword,
+        ]);
+        $I->seeResponseCodeIs(200);
+        $I->assertNotEmpty($this->json($I)['data']['token']);
+    }
+
+    public function deactivateAccountRevokesToken(FunctionalTester $I): void
+    {
+        $I->haveHttpHeader('Authorization', 'Bearer ' . $this->login($I, $this->customer->username));
+
+        $I->sendAjaxPostRequest('/index.php?r=api/auth/deactivate', [
+            'currentPassword' => self::PASSWORD,
+        ]);
+        $I->seeResponseCodeIs(200);
+
+        $I->sendAjaxGetRequest('/index.php?r=api/auth/profile');
+        $I->seeResponseCodeIs(401);
+    }
+
     public function customerSummaryScopesSpendAndFavoritesToOwner(FunctionalTester $I): void
     {
         $this->completedOrder($I, $this->customer);

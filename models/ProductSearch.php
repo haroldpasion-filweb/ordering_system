@@ -33,13 +33,18 @@ class ProductSearch extends Product
         return $this->buildSearch($params, false, $canViewProducts, $canManageProducts);
     }
 
-    public function searchMenu(array $params): ActiveDataProvider
+    public function searchMenu(array $params, bool $cards = true): ActiveDataProvider
     {
-        return $this->buildSearch($params, true, true, false);
+        return $this->buildSearch($params, true, true, false, $cards);
     }
 
-    private function buildSearch(array $params, bool $publicMenu, bool $canViewProducts, bool $canManageProducts): ActiveDataProvider
-    {
+    private function buildSearch(
+        array $params,
+        bool $publicMenu,
+        bool $canViewProducts,
+        bool $canManageProducts,
+        bool $cards = true,
+    ): ActiveDataProvider {
         $categoryId = $params['category_id'] ?? '';
         $requestedStatus = $params['status'] ?? 'all';
         $this->filters = new ListingFilters();
@@ -66,7 +71,7 @@ class ProductSearch extends Product
         }
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
-            'pagination' => ApplicationSettings::pagination(true),
+            'pagination' => ApplicationSettings::pagination($cards),
             'sort' => [
                 'attributes' => ['name', 'price', 'id'],
                 'defaultOrder' => ['name' => SORT_ASC, 'id' => SORT_ASC],

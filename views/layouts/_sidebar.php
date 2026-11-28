@@ -89,7 +89,7 @@ $navGroups = [
         'items' => [
             [
                 'label' => 'My rewards',
-                'icon' => 'bi-stars',
+                'icon' => 'bi-gift',
                 'visible' => ($isCustomer || $can('admin.access')) && $can('loyalty.view'),
                 'route' => Navigation::url(Navigation::REWARDS),
                 'active' => str_starts_with($currentRoute, 'loyalty/'),

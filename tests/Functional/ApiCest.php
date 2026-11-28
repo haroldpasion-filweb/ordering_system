@@ -83,6 +83,19 @@ final class ApiCest
         $I->sendAjaxGetRequest('/index.php?r=api/category/index');
         $I->seeResponseCodeIs(200);
         $I->assertArrayHasKey('pagination', $this->json($I)['meta']);
+
+        $product = Product::findOne($this->productId);
+        $query = rawurlencode((string) $product->name);
+        $I->sendAjaxGetRequest('/index.php?r=api/product/index&q=' . $query);
+        $I->seeResponseCodeIs(200);
+        $filtered = $this->json($I)['data'];
+        $I->assertSame([$this->productId], array_column($filtered, 'id'));
+        $I->assertSame('In Stock', $filtered[0]['stock_label']);
+        $I->assertNull($filtered[0]['rating']);
+
+        $I->sendAjaxGetRequest('/index.php?r=api/product/index&category_id=' . (int) $product->category_id);
+        $I->seeResponseCodeIs(200);
+        $I->assertContains($this->productId, array_column($this->json($I)['data'], 'id'));
     }
 
     public function productHighlightsExposeFlagsAndCompletedOrderSales(FunctionalTester $I): void

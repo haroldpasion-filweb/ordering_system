@@ -82,8 +82,11 @@ default page size comes from the admin settings page size.
 | POST | `/api/register` | public | Register a customer with the website's rules and issue a bearer token. |
 | POST | `/api/logout` | bearer | Revoke the presented token. |
 | GET | `/api/profile` | bearer | Return id, username, email, full name and status. |
+| PATCH | `/api/profile` | bearer | Update `fullName`, `username` and `email` using the website's `ProfileForm` rules. |
+| POST | `/api/profile/change-password` | bearer | Change password using `ChangePasswordForm`; revokes all bearer tokens for the user. |
+| POST | `/api/profile/deactivate` | bearer | Disable the account after password check; revokes all bearer tokens. |
 | GET | `/api/customer/summary` | bearer, `customer.access` | Order count, completed spend and favorite figures. |
-| GET | `/api/products` | public | Paginated active products, name ascending. |
+| GET | `/api/products` | public | Paginated active products, name ascending; `q`, `category_id`, `page`. |
 | GET | `/api/products/highlights` | public | Specials, featured products and top five best sellers. |
 | GET | `/api/products/{id}` | public | One active product. |
 | GET | `/api/categories` | public | Paginated active categories. |
@@ -113,7 +116,9 @@ default page size comes from the admin settings page size.
 Customers see only their own orders. Staff and admin tokens can read all orders; cancellation
 uses the same permission check as the web order queue. Order creation calls `OrderService::create`,
 so prices are snapshot from the current product rows and the total is computed server-side.
-`checkout_token` and other web form fields are never accepted as API credentials.
+`checkout_token` and other web form fields are never accepted as API credentials. Browser `OPTIONS`
+preflights use the same origin allowlist; verb-specific routes also have a generic URL rule so preflight
+reaches the CORS filter before the verb check.
 
 ## Examples
 
@@ -132,10 +137,34 @@ Catalog:
 
 ```bash
 curl -sS http://localhost:8080/api/products?page=0
+curl -sS 'http://localhost:8080/api/products?q=latte&category_id=1'
 curl -sS http://localhost:8080/api/products/highlights
 curl -sS http://localhost:8080/api/products/33
 curl -sS http://localhost:8080/api/categories
 ```
+
+Products include `rating` (`{average, count}` or `null`) and `stock_status` / `stock_label`, using the
+same stock policy as the website. `q` matches product name or description; `category_id` filters one
+active category. `page` is zero-based and `meta.pagination.current_page` is one-based.
+
+Account self-service:
+
+```bash
+curl -sS -X PATCH http://localhost:8080/api/profile \
+  -H 'Authorization: Bearer REPLACE_WITH_TOKEN' \
+  -H 'Content-Type: application/json' \
+  -d '{"fullName":"New Name","username":"new_name","email":"new@example.test"}'
+curl -sS -X POST http://localhost:8080/api/profile/change-password \
+  -H 'Authorization: Bearer REPLACE_WITH_TOKEN' \
+  -H 'Content-Type: application/json' \
+  -d '{"currentPassword":"OldPassword123!","newPassword":"NewPassword123!","confirmPassword":"NewPassword123!"}'
+curl -sS -X POST http://localhost:8080/api/profile/deactivate \
+  -H 'Authorization: Bearer REPLACE_WITH_TOKEN' \
+  -H 'Content-Type: application/json' \
+  -d '{"currentPassword":"OldPassword123!"}'
+```
+
+Password change and deactivation revoke every bearer token for the user; the app must sign in again.
 
 Order creation:
 

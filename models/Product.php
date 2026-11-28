@@ -199,7 +199,7 @@ class Product extends ActiveRecord
     public function getImageUrl(): ?string
     {
         if ($this->image_data !== null && $this->image_data !== '') {
-            return Url::to(['/product/image', 'id' => $this->id]);
+            return Url::to(['/product/image', 'id' => $this->id, 'v' => $this->updated_at]);
         }
 
         if ($this->image_path) {

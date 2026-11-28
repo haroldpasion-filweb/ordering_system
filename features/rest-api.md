@@ -22,9 +22,12 @@ files:
   - modules/api/models/ApiToken.php
   - modules/api/models/OrderCreateForm.php
   - modules/api/exceptions/ApiException.php
+  - models/Product.php
+  - models/ProductSearch.php
   - models/RegisterForm.php
   - models/User.php
   - services/RegistrationService.php
+  - services/ReviewService.php
   - migrations/m261127_140000_create_api_tokens.php
   - config/params.php
   - config/web.php
@@ -67,7 +70,7 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 | POST /api/register | `AuthController::actionRegister` | public JSON | Reuses web signup rules; creates a customer and issues a token. |
 | POST /api/logout | `AuthController::actionLogout` | bearer | Revokes the presented token. |
 | GET /api/profile | `AuthController::actionProfile` | bearer | Returns non-sensitive profile fields. |
-| GET /api/products | `ProductController::actionIndex` | public JSON | Paginated active products. |
+| GET /api/products | `ProductController::actionIndex` | public JSON | Paginated active products with `q`, `category_id`, `page`, rating and stock fields. |
 | GET /api/products/highlights | `ProductController::actionHighlights` | public JSON | Specials, featured products and top five best sellers. |
 | GET /api/products/{id} | `ProductController::actionView` | public JSON | One active product. |
 | GET /api/categories | `CategoryController::actionIndex` | public JSON | Active categories. |
@@ -91,7 +94,7 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 3. `RegistrationService::register` creates an active user, credits its audit columns to itself and assigns `customer` in one transaction; `actionRegister` issues the same token payload as login.
 4. `HttpBearerAuth` calls `User::findIdentityByAccessToken`, which resolves the token hash through `ApiToken::findActive`.
 5. `AccessControl` checks the endpoint's RBAC permission against the token identity.
-6. `ProductController` and `CategoryController` read active catalog rows from `Product` and `Category`; highlights reuse `ProductReportService::bestSellers`.
+6. `ProductController` uses `ProductSearch::searchMenu` for the public catalog, `ReviewService::summaries` for card ratings and `Product::stockStatus` for availability; highlights reuse `ProductReportService::bestSellers`.
 7. `OrderCreateForm::validateItems` rejects malformed items before any write.
 8. `OrderController::actionCreate` delegates to `OrderService::create`, which snapshots prices and computes the total.
 9. `OrderController::actionIndex` and `actionView` scope queries with `OrderAccessPolicy::scopeToOwner`.
@@ -105,10 +108,12 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 - Guests can read the catalog, but every order endpoint requires a bearer token even if the browser has a session.
 - Staff/admin tokens can read all orders; customers are scoped to `user_id` by `OrderAccessPolicy`.
 - `ApiToken::findActive` rejects expired and revoked tokens; logout revokes only the presented token.
-- `ApplicationSettings::pagination()` supplies the same page size for API and web lists.
+- `ApplicationSettings::pagination()` supplies the same page size for API and web lists; `ProductSearch::searchMenu($params, false)` keeps that list size.
+- Product image URLs carry `v=<updated_at>` so a replaced image is not served from the one-day browser cache.
 - Validation failures return 422 with field errors (registration reuses the web `RegisterForm` and `RegistrationService::register`); authentication failures return 401 and permission failures 403.
 - The checkout token from `ShoppingCart` is not an API credential and is never accepted as a bearer token.
 - Browser calls need an allowed `Origin`; `Cors` runs before `verbFilter` so OPTIONS preflights succeed, and only origins listed in `API_CORS_ORIGINS` get CORS headers.
+- A verb-specific rule alone does not match `OPTIONS`; generic fallback rules such as `api/notifications/<id>/read` keep preflight out of the 404 path.
 
 ## Tests
 
@@ -116,7 +121,11 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 
 ## Changelog
 
-- 2026-11-28 (feat, local): mobile menu had no web-style highlights -> no public endpoint exposed the flags or best sellers -> added GET /api/products/highlights. Test: ApiCest::productHighlightsExposeFlagsAndCompletedOrderSales
+- 2026-11-28 (fix, local): notification preflight 404'd before Cors -> POST-only URL rule -> added generic read route for OPTIONS. Test: curl OPTIONS /api/notifications/9/read
+- 2026-11-28 (feat, local): account settings had no API -> profile, password and deactivation actions were web-only -> added bearer routes that reuse web forms and revoke tokens. Test: ApiCustomerCest
+- 2026-11-28 (feat, local): menu had no web filters, ratings or stock -> API returned only active rows -> reused ProductSearch and ReviewService. Test: ApiCest::catalogIsPublicAndPaginated
+- 2026-11-28 (fix, local): replaced product images stayed stale in the browser -> the image path had no version -> getImageUrl appends the product's updated_at. Test: curl /api/products
+- 2026-11-28 (feat, local): menu had no web-style highlights -> no public flags or sales endpoint -> added GET /api/products/highlights. Test: ApiCest::productHighlightsExposeFlagsAndCompletedOrderSales
 - 2026-11-28 (docs, local): API contract had no customer summary or review eligibility -> documented both endpoints in docs/API.md. Test: ApiCustomerCest
 - 2026-11-28 (fix, local): ionic serve login failed with a CORS error -> no Origin filter on API behaviors -> added restricted Cors filter and API_CORS_ORIGINS. Test: curl OPTIONS /api/login
 - 2026-11-28 (feat, local): mobile had no signup API -> signup rules lived in SiteController -> added /api/register via RegistrationService. Test: ApiCest::registerCreatesCustomerAndReturnsToken

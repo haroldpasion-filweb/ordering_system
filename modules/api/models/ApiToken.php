@@ -92,6 +92,15 @@ final class ApiToken extends ActiveRecord
         }
     }
 
+    public static function revokeAllForUser(int $userId): void
+    {
+        $now = time();
+        self::updateAll(
+            ['revoked_at' => $now, 'updated_at' => $now],
+            ['user_id' => $userId, 'revoked_at' => null],
+        );
+    }
+
     private static function hash(string $token): string
     {
         return hash('sha256', $token);
