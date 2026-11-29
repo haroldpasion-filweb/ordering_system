@@ -17,9 +17,10 @@ use yii\web\View;
 final class ReportExportService
 {
     /**
-     * @param array<string, string> $summary label => formatted value
+     * @param array<string, string>|list<array{label: string, value: string}> $summary
      * @param list<array{label: string, attribute: string, type?: string}> $columns
      * @param list<array<string, mixed>> $rows
+     * @param list<string> $chartImages
      */
     public function export(
         string $format,
@@ -29,11 +30,13 @@ final class ReportExportService
         array $summary,
         ReportFilter $filter,
         string $filename,
+        array $chartImages = [],
     ): Response {
+        $summary = $this->normalizeSummary($summary);
         return match ($format) {
             'csv' => $this->csv($title, $columns, $rows, $summary, $filter, $filename),
             'excel' => $this->excel($title, $columns, $rows, $summary, $filter, $filename),
-            'pdf' => $this->pdf($title, $columns, $rows, $summary, $filter, $filename),
+            'pdf' => $this->pdf($title, $columns, $rows, $summary, $filter, $filename, $chartImages),
             default => throw new \InvalidArgumentException("Unsupported export format: {$format}"),
         };
     }
@@ -156,6 +159,7 @@ final class ReportExportService
      * @param array<string, string> $summary
      * @param list<array{label: string, attribute: string, type?: string}> $columns
      * @param list<array<string, mixed>> $rows
+     * @param list<string> $chartImages
      */
     private function pdf(
         string $title,
@@ -164,6 +168,7 @@ final class ReportExportService
         array $summary,
         ReportFilter $filter,
         string $filename,
+        array $chartImages,
     ): Response {
         $html = (new View())->renderFile(Yii::getAlias('@app/views/report/_export_pdf.php'), [
             'title' => $title,
@@ -172,6 +177,7 @@ final class ReportExportService
             'summary' => $summary,
             'columns' => $columns,
             'rows' => $rows,
+            'chartImages' => $chartImages,
         ]);
 
         $dompdf = new Dompdf(new Options(['isRemoteEnabled' => false]));
@@ -228,5 +234,23 @@ final class ReportExportService
         $response->content = $content;
 
         return $response;
+    }
+
+    /**
+     * @param array<string, string>|list<array{label: string, value: string}> $summary
+     * @return array<string, string>
+     */
+    private function normalizeSummary(array $summary): array
+    {
+        $normalized = [];
+        foreach ($summary as $key => $item) {
+            if (is_array($item)) {
+                $normalized[(string) ($item['label'] ?? '')] = (string) ($item['value'] ?? '');
+                continue;
+            }
+            $normalized[(string) $key] = (string) $item;
+        }
+
+        return $normalized;
     }
 }

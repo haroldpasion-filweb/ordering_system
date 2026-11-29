@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace app\controllers;
 
+use app\services\Navigation;
+
 use app\models\Category;
 use app\models\Inventory;
 use app\models\OrderItem;
@@ -303,7 +305,7 @@ class ProductController extends Controller
         NotificationService::notifyManagers(
             NotificationService::TYPE_PRODUCT_DELETED,
             'Product ' . $productName . ' deleted.',
-            '/product/index',
+            '/catalog/products',
         );
         Yii::$app->session->setFlash('success', 'Product permanently deleted.');
 
@@ -418,7 +420,7 @@ class ProductController extends Controller
             return ['index'];
         }
 
-        return ['/site/dashboard'];
+        return Navigation::url(Navigation::DASHBOARD);
     }
 
     /**
@@ -428,7 +430,7 @@ class ProductController extends Controller
     {
         return Yii::$app->user->can('product.index')
             ? ['index']
-            : ['/site/dashboard'];
+            : Navigation::url(Navigation::DASHBOARD);
     }
 
     private function saveWithIngredients(Product $model): bool

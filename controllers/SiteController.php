@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace app\controllers;
 
+use app\services\Navigation;
+
 use Yii;
 use app\models\ApplicationSettings;
 use app\models\ContactForm;
@@ -16,7 +18,9 @@ use app\models\DeactivateForm;
 use app\models\Product;
 use app\models\ProductSearch;
 use app\services\FavoriteService;
+use app\services\LoyaltyService;
 use app\services\ProductReportService;
+use app\services\RegistrationService;
 use app\services\ReviewService;
 use app\services\ShoppingCart;
 use app\models\Category;
@@ -127,19 +131,36 @@ class SiteController extends Controller
     {
         $featuredDataProvider = new ActiveDataProvider([
             'query' => Product::find()
+                ->with(['categoryRecord', 'productIngredients.inventory'])
                 ->where([
                     'status' => Product::STATUS_ACTIVE,
                     'is_featured' => true,
                 ])
-                ->orderBy(['name' => SORT_ASC]),
-            'pagination' => ApplicationSettings::pagination(true),
+                ->orderBy(['name' => SORT_ASC])
+                ->limit(8),
+            'pagination' => false,
             'sort' => false,
         ]);
+        $featuredProducts = $featuredDataProvider->getModels();
+        $specialProducts = Product::find()
+            ->with(['categoryRecord', 'productIngredients.inventory'])
+            ->where([
+                'status' => Product::STATUS_ACTIVE,
+                'is_special' => true,
+            ])
+            ->orderBy(['name' => SORT_ASC])
+            ->limit(8)
+            ->all();
 
         return $this->render('index', [
             'featuredDataProvider' => $featuredDataProvider,
+            'featuredProducts' => $featuredProducts,
+            'specialProducts' => $specialProducts,
             'favoriteIds' => $this->favoriteIds(),
-            'ratingSummaries' => ReviewService::summaries($this->productIds($featuredDataProvider->getModels())),
+            'ratingSummaries' => ReviewService::summaries(array_values(array_unique(array_merge(
+                $this->productIds($featuredProducts),
+                $this->productIds($specialProducts),
+            )))),
             'bestSellers' => (new ProductReportService())->bestSellers(5),
         ]);
     }
@@ -183,46 +204,9 @@ class SiteController extends Controller
         $model = new RegisterForm();
 
         if ($model->load($this->request->post()) && $model->validate()) {
-            $user = new User();
-            $user->username = $model->username;
-            $user->email = mb_strtolower($model->email);
-            $user->full_name = $model->fullName;
-            $user->setPassword($model->password);
-            $user->generateAuthKey();
-            $user->status = User::STATUS_ACTIVE;
+            $user = (new RegistrationService())->register($model);
 
-            $customerRole = Yii::$app->authManager->getRole('customer');
-            if ($customerRole === null) {
-                throw new \yii\base\InvalidConfigException(
-                    'The customer RBAC role is missing. Run the RBAC migrations.'
-                );
-            }
-
-            $transaction = Yii::$app->db->beginTransaction();
-            try {
-                $registrationSaved = $user->save();
-
-                if ($registrationSaved) {
-                    // Guest registration: no logged-in user for BlameableBehavior,
-                    // so credit the account to itself.
-                    $user->updateAttributes([
-                        'created_by' => $user->id,
-                        'updated_by' => $user->id,
-                    ]);
-                    Yii::$app->authManager->assign($customerRole, $user->getId());
-                    $transaction->commit();
-                } else {
-                    $transaction->rollBack();
-                }
-            } catch (\Throwable $exception) {
-                if ($transaction->isActive) {
-                    $transaction->rollBack();
-                }
-
-                throw $exception;
-            }
-
-            if ($registrationSaved) {
+            if (!$user->hasErrors()) {
                 if (Yii::$app->user->login($user)) {
                     Yii::$app->session->setFlash(
                         'success',
@@ -293,15 +277,15 @@ class SiteController extends Controller
         $this->layout = 'admin';
 
         if (Yii::$app->user->can('admin.access')) {
-            return $this->redirect(['/admin/dashboard']);
+            return $this->redirect(Navigation::url(Navigation::ADMIN_DASHBOARD));
         }
 
         if (Yii::$app->user->can('staff.access')) {
-            return $this->redirect(['/staff/dashboard']);
+            return $this->redirect(Navigation::url(Navigation::STAFF_DASHBOARD));
         }
 
         if (Yii::$app->user->can('customer.access')) {
-            return $this->redirect(['/customer/dashboard']);
+            return $this->redirect(Navigation::url(Navigation::CUSTOMER_DASHBOARD));
         }
 
         Yii::$app->session->setFlash(
@@ -309,7 +293,7 @@ class SiteController extends Controller
             'No dashboard is enabled for your account. Ask an administrator to assign your role and dashboard permission.',
         );
 
-        return $this->redirect(['/site/index']);
+        return $this->redirect(Navigation::url(Navigation::HOME));
     }
 
     /**
@@ -345,6 +329,7 @@ class SiteController extends Controller
         return $this->render('user_profile', [
             'user' => $user,
             'model' => $model,
+            'loyalty' => LoyaltyService::summary((int) $user->id),
         ]);
     }
 

@@ -1,5 +1,6 @@
 <?php
 
+use app\services\Navigation;
 use app\models\ProfileForm;
 use app\models\User;
 use app\widgets\AdminActiveForm;
@@ -7,12 +8,42 @@ use yii\helpers\Html;
 
 /** @var User $user */
 /** @var ProfileForm $model */
+/** @var array{current: int, lifetimeEarned: int, lifetimeRedeemed: int, tier: string} $loyalty */
 
 $this->title = 'My Profile';
 ?>
 
 <div class="row justify-content-center">
     <div class="col-12 col-xl-8">
+        <?php if (Yii::$app->user->can('loyalty.view')) : ?>
+            <section class="mb-4 card admin-panel">
+                <div class="d-flex flex-wrap gap-2 card-header justify-content-between align-items-center">
+                    <h2 class="mb-0 h5">Loyalty snapshot</h2>
+                    <?= Html::a('My rewards', Navigation::url(Navigation::REWARDS), ['class' => 'btn btn-outline-primary btn-sm ms-auto']) ?>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 text-center">
+                        <div class="col-6 col-md-3">
+                            <p class="mb-1 text-body-secondary small">Current points</p>
+                            <p class="mb-0 h4"><?= Yii::$app->formatter->asInteger($loyalty['current']) ?></p>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <p class="mb-1 text-body-secondary small">Lifetime earned</p>
+                            <p class="mb-0 h4"><?= Yii::$app->formatter->asInteger($loyalty['lifetimeEarned']) ?></p>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <p class="mb-1 text-body-secondary small">Lifetime redeemed</p>
+                            <p class="mb-0 h4"><?= Yii::$app->formatter->asInteger($loyalty['lifetimeRedeemed']) ?></p>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <p class="mb-1 text-body-secondary small">Tier</p>
+                            <?= $this->render('../shared/_loyalty_badge', ['tier' => $loyalty['tier']]) ?>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        <?php endif; ?>
+
         <div class="card">
             <div class="card-header">
                 <h2 class="mb-0 card-title">Profile details</h2>
@@ -53,12 +84,12 @@ $this->title = 'My Profile';
             </div>
 
             <div class="d-flex flex-wrap gap-2 card-body">
-                <?= Html::a('Change password', ['/site/change-password'], ['class' => 'btn btn-outline-primary']) ?>
+                <?= Html::a('Change password', Navigation::url(Navigation::CHANGE_PASSWORD), ['class' => 'btn btn-primary']) ?>
 
-                <?= Html::a('Deactivate account', ['/site/deactivate'], ['class' => 'btn btn-outline-danger']) ?>
+                <?= Html::a('Deactivate account', Navigation::url(Navigation::DEACTIVATE), ['class' => 'btn btn-outline-danger']) ?>
 
-                <?= Html::beginForm(['/site/logout'], 'POST', ['class' => 'd-inline']) ?>
-                <?= Html::submitButton('Logout', ['class' => 'btn btn-outline-warning']) ?>
+                <?= Html::beginForm(Navigation::url(Navigation::LOGOUT), 'POST', ['class' => 'd-inline']) ?>
+                <?= Html::submitButton('Logout', ['class' => 'btn btn-outline-secondary']) ?>
                 <?= Html::endForm() ?>
             </div>
         </div>

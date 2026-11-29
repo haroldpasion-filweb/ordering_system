@@ -8,7 +8,8 @@ use yii\web\AssetBundle;
 
 class OverlayScrollbarsAsset extends AssetBundle
 {
-    public $sourcePath = '@app/node_modules/overlayscrollbars';
+    /** Installed by Composer via asset-packagist. */
+    public $sourcePath = '@app/vendor/npm-asset/overlayscrollbars';
 
     public $css = [
         'styles/overlayscrollbars.css',

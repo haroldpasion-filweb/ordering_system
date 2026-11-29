@@ -47,7 +47,7 @@ final class ReviewService
     {
         return ProductReview::find()
             ->where(['product_id' => $productId])
-            ->with('user')
+            ->with(['user', 'order'])
             ->orderBy(['created_at' => SORT_DESC, 'id' => SORT_DESC])
             ->all();
     }

@@ -38,7 +38,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <?= $this->render('../shared/_inventory_alert', ['lowStockItems' => [$model]]) ?>
 <?php endif; ?>
 
-<section class="card admin-panel mb-4">
+<section class="mb-4 card admin-panel">
     <div class="card-header">
         <p class="mb-0 text-body-secondary">Current stock details.</p>
     </div>

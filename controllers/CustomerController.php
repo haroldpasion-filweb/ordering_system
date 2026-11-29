@@ -7,7 +7,9 @@ namespace app\controllers;
 use app\models\Order;
 use app\models\Product;
 use app\models\ApplicationSettings;
+use app\models\Notification;
 use app\services\FavoriteService;
+use app\services\LoyaltyService;
 use app\services\ProductReportService;
 use app\services\ReviewService;
 use Yii;
@@ -32,12 +34,13 @@ class CustomerController extends Controller
         ];
     }
 
-    public function actionDashboard(): string
+    public function actionIndex(): string
     {
         $this->layout = 'admin';
         $userId = (int) Yii::$app->user->id;
         $featuredDataProvider = new ActiveDataProvider([
             'query' => Product::find()
+                ->with(['categoryRecord', 'productIngredients.inventory'])
                 ->where([
                     'status' => Product::STATUS_ACTIVE,
                     'is_featured' => true,
@@ -47,9 +50,17 @@ class CustomerController extends Controller
             'sort' => false,
         ]);
         $featuredProducts = $featuredDataProvider->getModels();
+        $specialProducts = Product::find()
+            ->with(['categoryRecord', 'productIngredients.inventory'])
+            ->where(['status' => Product::STATUS_ACTIVE, 'is_special' => true])
+            ->orderBy(['name' => SORT_ASC])
+            ->limit(8)
+            ->all();
 
-        return $this->render('dashboard', [
+        return $this->render('index', [
             'featuredDataProvider' => $featuredDataProvider,
+            'featuredProducts' => $featuredProducts,
+            'specialProducts' => $specialProducts,
             'orderCount' => (int) Order::find()
                 ->where(['user_id' => $userId])
                 ->count(),
@@ -58,15 +69,21 @@ class CustomerController extends Controller
                 ->sum('total_amount'),
             'favoriteCount' => FavoriteService::countFor($userId),
             'favoriteProduct' => FavoriteService::latestProduct($userId),
-            'recentOrder' => Order::find()
+            'favoriteIds' => FavoriteService::ids($userId),
+            'recentOrders' => Order::find()
                 ->where(['user_id' => $userId])
                 ->orderBy(['created_at' => SORT_DESC, 'id' => SORT_DESC])
-                ->one(),
-            'favoriteIds' => FavoriteService::ids($userId),
-            'ratingSummaries' => ReviewService::summaries(array_map(
-                static fn(Product $product): int => (int) $product->id,
-                $featuredProducts,
-            )),
+                ->limit(5)
+                ->all(),
+            'recentNotifications' => Notification::visibleTo($userId, false)
+                ->orderBy(['created_at' => SORT_DESC, 'id' => SORT_DESC])
+                ->limit(5)
+                ->all(),
+            'loyalty' => LoyaltyService::summary($userId),
+            'ratingSummaries' => ReviewService::summaries(array_values(array_unique(array_merge(
+                array_map(static fn(Product $product): int => (int) $product->id, $featuredProducts),
+                array_map(static fn(Product $product): int => (int) $product->id, $specialProducts),
+            )))),
             'bestSellers' => (new ProductReportService())->bestSellers(5),
         ]);
     }

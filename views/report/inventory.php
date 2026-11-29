@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use app\services\Navigation;
+
 use yii\helpers\Html;
 
 /** @var yii\web\View $this */
@@ -16,7 +18,7 @@ use yii\helpers\Html;
 /** @var list<int> $minimumValues */
 
 $this->title = 'Inventory report';
-$this->params['breadcrumbs'][] = ['label' => 'Reports', 'url' => ['/report/sales']];
+$this->params['breadcrumbs'][] = ['label' => 'Reports', 'url' => Navigation::url(Navigation::REPORT_SALES)];
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="d-flex flex-wrap gap-3 mb-4 justify-content-between align-items-center">
@@ -79,6 +81,7 @@ $this->params['breadcrumbs'][] = $this->title;
             'columns' => $columns,
             'rows' => $rows,
             'emptyMessage' => 'No inventory deductions in the selected range.',
+            'pageParam' => 'inventoryPage',
         ]) ?>
     </div>
 </section>

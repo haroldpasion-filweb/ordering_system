@@ -8,9 +8,10 @@ use yii\web\AssetBundle;
 
 class ChartJsAsset extends AssetBundle
 {
-    public $sourcePath = '@app/node_modules/chart.js/dist';
+    /** Installed by Composer via asset-packagist. */
+    public $sourcePath = '@app/vendor/npm-asset/chart.js/dist';
 
     public $js = [
-        'chart.umd.js',
+        'chart.umd.min.js',
     ];
 }

@@ -74,7 +74,7 @@ $this->params['breadcrumbs'][] = $this->title;
                         $actions[] = Html::a(
                             'Edit',
                             ['update', 'id' => $inventory->id],
-                            ['class' => 'btn btn-sm btn-outline-primary', 'aria-label' => 'Edit ' . $inventory->name],
+                            ['class' => 'btn btn-sm btn-primary', 'aria-label' => 'Edit ' . $inventory->name],
                         );
                     }
                     if (Yii::$app->user->can('inventory.delete')) {

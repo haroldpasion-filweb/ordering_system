@@ -1,5 +1,6 @@
 <?php
 
+use app\services\Navigation;
 use app\models\Order;
 use app\widgets\AdminGridView;
 use yii\helpers\Html;
@@ -17,7 +18,7 @@ $columns = [
     'order_number',
     [
         'attribute' => 'status',
-        'value' => static fn(Order $order): string => ucfirst((string) $order->status),
+        'value' => static fn(Order $order): string => Order::statusLabel((string) $order->status),
     ],
     'total_amount:currency',
     'created_at:datetime',
@@ -57,12 +58,12 @@ if (Yii::$app->user->can('order.view')) {
         'buttons' => [
             'view' => static fn($url, Order $model): string => Html::a(
                 'View',
-                ['/order/view', 'id' => $model->id],
-                ['class' => 'btn btn-sm btn-outline-primary'],
+                Navigation::url(Navigation::ORDER_VIEW, ['id' => $model->id]),
+                ['class' => 'btn btn-sm btn-outline-secondary'],
             ),
             'order-again' => static fn($url, Order $model): string => $model->status === Order::STATUS_COMPLETED
-                ? Html::beginForm(['/order/order-again', 'id' => $model->id], 'POST', ['class' => 'd-inline'])
-                    . Html::submitButton('Order Again', ['class' => 'btn btn-sm btn-outline-success'])
+                ? Html::beginForm(Navigation::url(Navigation::ORDER_AGAIN, ['id' => $model->id]), 'POST', ['class' => 'd-inline'])
+                    . Html::submitButton('Order Again', ['class' => 'btn btn-sm btn-primary'])
                     . Html::endForm()
                 : '',
         ],
@@ -76,7 +77,7 @@ if (Yii::$app->user->can('order.view')) {
         <h1 class="mb-0 h3"><?= Html::encode($this->title) ?></h1>
     </div>
     <?php if (Yii::$app->user->can('cart.index')) : ?>
-        <?= Html::a('Open cart', ['/cart/index'], ['class' => 'btn btn-primary']) ?>
+        <?= Html::a('Open cart', Navigation::url(Navigation::CART_INDEX), ['class' => 'btn btn-primary']) ?>
     <?php endif; ?>
 </div>
 
@@ -87,12 +88,23 @@ if (Yii::$app->user->can('order.view')) {
     'canViewAudit' => $canViewAudit,
 ]) ?>
 
-<section class="card admin-panel">
-    <div class="card-header">
-        <p class="mb-0 text-body-secondary">Review order details.</p>
+<?php if ($dataProvider->getCount() === 0) : ?>
+    <div class="card admin-panel cafebara-empty-state">
+        <div class="py-5 card-body text-center">
+            <span class="cafebara-empty-icon" aria-hidden="true"><i class="bi bi-cup-hot"></i></span>
+            <h2 class="mt-3 h5">No orders yet.</h2>
+            <p class="mb-3 text-body-secondary">Order your first drink today.</p>
+            <?= Html::a('Browse Menu', Navigation::url(Navigation::MENU), ['class' => 'btn btn-primary']) ?>
+        </div>
     </div>
-    <?= AdminGridView::widget([
-        'dataProvider' => $dataProvider,
-        'columns' => $columns,
-    ]) ?>
-</section>
+<?php else : ?>
+    <section class="card admin-panel">
+        <div class="card-header">
+            <p class="mb-0 text-body-secondary">Review order details.</p>
+        </div>
+        <?= AdminGridView::widget([
+            'dataProvider' => $dataProvider,
+            'columns' => $columns,
+        ]) ?>
+    </section>
+<?php endif; ?>

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use app\services\Navigation;
+
 use yii\helpers\Html;
 
 /** @var yii\web\View $this */
@@ -18,7 +20,7 @@ use yii\helpers\Html;
 /** @var list<int> $volumeValues */
 
 $this->title = 'Order report';
-$this->params['breadcrumbs'][] = ['label' => 'Reports', 'url' => ['/report/sales']];
+$this->params['breadcrumbs'][] = ['label' => 'Reports', 'url' => Navigation::url(Navigation::REPORT_SALES)];
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="d-flex flex-wrap gap-3 mb-4 justify-content-between align-items-center">
@@ -47,7 +49,7 @@ $this->params['breadcrumbs'][] = $this->title;
             'datasets' => [[
                 'label' => 'Orders',
                 'data' => $statusValues,
-                'backgroundColor' => ['#c98c5d', '#a96a3d', '#89431c', '#56805d', '#a44a3f'],
+                'backgroundColor' => ['#c98c5d', '#a96a3d', '#89431c', '#0d6efd', '#56805d', '#a44a3f'],
             ]],
             'options' => ['plugins' => ['legend' => ['display' => true, 'position' => 'bottom']]],
         ]) ?>
@@ -91,6 +93,7 @@ $this->params['breadcrumbs'][] = $this->title;
             'columns' => $columns,
             'rows' => $rows,
             'emptyMessage' => 'No orders match the selected filters.',
+            'pageParam' => 'ordersPage',
         ]) ?>
     </div>
 </section>

@@ -7,6 +7,7 @@ namespace app\controllers;
 use app\models\ReportFilter;
 use app\models\User;
 use app\services\InventoryReportService;
+use app\services\LoyaltyReportService;
 use app\services\OrderReportService;
 use app\services\ProductReportService;
 use app\services\ReportExportService;
@@ -16,6 +17,7 @@ use yii\db\Expression;
 use yii\filters\AccessControl;
 use yii\helpers\ArrayHelper;
 use yii\web\Controller;
+use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
@@ -23,7 +25,7 @@ class ReportController extends Controller
 {
     public $layout = 'admin';
 
-    private const REPORTS = ['sales', 'product', 'orders', 'inventory'];
+    private const REPORTS = ['sales', 'product', 'orders', 'inventory', 'loyalty'];
     private const FORMATS = ['csv', 'excel', 'pdf'];
 
     public function behaviors(): array
@@ -69,10 +71,20 @@ class ReportController extends Controller
         return $this->render('inventory', ['filter' => $this->filter()] + $this->build('inventory'));
     }
 
+    public function actionLoyalty(): string
+    {
+        $this->requireLoyaltyReportAccess();
+
+        return $this->render('loyalty', ['filter' => $this->filter()] + $this->build('loyalty'));
+    }
+
     public function actionExport(string $report, string $format): Response
     {
         if (!in_array($report, self::REPORTS, true) || !in_array($format, self::FORMATS, true)) {
             throw new NotFoundHttpException('Report or export format not found.');
+        }
+        if ($report === 'loyalty') {
+            $this->requireLoyaltyReportAccess();
         }
 
         $data = $this->build($report);
@@ -85,7 +97,46 @@ class ReportController extends Controller
             $data['summary'],
             $this->filter(),
             $report . '-report-' . Yii::$app->formatter->asDate(time(), 'php:Y-m-d'),
+            $this->chartImages((array) Yii::$app->request->post('charts', [])),
         );
+    }
+
+    private function requireLoyaltyReportAccess(): void
+    {
+        if (!Yii::$app->user->can('loyalty.report')) {
+            throw new ForbiddenHttpException('You are not allowed to view the loyalty report.');
+        }
+    }
+
+    /**
+     * @param list<mixed> $charts
+     * @return list<string>
+     */
+    private function chartImages(array $charts): array
+    {
+        $images = [];
+        $total = 0;
+        foreach (array_slice($charts, 0, 4) as $value) {
+            if (!is_string($value)
+                || preg_match('/^data:image\/png;base64,([A-Za-z0-9+\/]+={0,2})$/', $value, $match) !== 1
+            ) {
+                continue;
+            }
+            $binary = base64_decode($match[1], true);
+            if ($binary === false
+                || !str_starts_with($binary, "\x89PNG\r\n\x1a\n")
+                || strlen($binary) > 1200000
+            ) {
+                continue;
+            }
+            $total += strlen($binary);
+            if ($total > 4000000) {
+                break;
+            }
+            $images[] = $value;
+        }
+
+        return $images;
     }
 
     /**
@@ -98,6 +149,7 @@ class ReportController extends Controller
             'product' => $this->productData(),
             'orders' => $this->ordersData(),
             'inventory' => $this->inventoryData(),
+            'loyalty' => $this->loyaltyData(),
         };
     }
 
@@ -106,21 +158,23 @@ class ReportController extends Controller
         $service = new SalesReportService();
         $summary = $service->summary($this->filter());
         $rows = $service->daily($this->filter());
+        $labels = array_column($rows, 'date');
+        $revenue = array_column($rows, 'revenue');
+        $orders = array_column($rows, 'orders');
 
         return [
             'title' => 'Sales report',
             'columns' => $this->columns('sales'),
             'rows' => $rows,
             'summary' => [
-                'Total revenue' => Yii::$app->formatter->asCurrency($summary['revenue']),
-                'Total orders' => Yii::$app->formatter->asInteger($summary['orders']),
-                'Average order value' => Yii::$app->formatter->asCurrency($summary['aov']),
-                'Completed orders' => Yii::$app->formatter->asInteger($summary['completed']),
-                'Cancelled orders' => Yii::$app->formatter->asInteger($summary['cancelled']),
+                ['label' => 'Total revenue', 'value' => Yii::$app->formatter->asCurrency($summary['revenue']), 'caption' => 'Completed orders in range', 'icon' => 'bi-cash-coin'],
+                ['label' => 'Total orders', 'value' => Yii::$app->formatter->asInteger($summary['orders']), 'caption' => 'All statuses in range', 'icon' => 'bi-receipt'],
+                ['label' => 'Average order value', 'value' => Yii::$app->formatter->asCurrency($summary['aov']), 'caption' => 'Completed orders in range', 'icon' => 'bi-graph-up'],
+                ['label' => 'Completed orders', 'value' => Yii::$app->formatter->asInteger($summary['completed']), 'caption' => 'Completed in range', 'icon' => 'bi-check2-circle'],
             ],
-            'revenueLabels' => array_column($rows, 'date'),
-            'revenueValues' => array_column($rows, 'revenue'),
-            'orderValues' => array_column($rows, 'orders'),
+            'revenueLabels' => $labels,
+            'revenueValues' => $revenue,
+            'orderValues' => $orders,
         ];
     }
 
@@ -129,24 +183,25 @@ class ReportController extends Controller
         $service = new ProductReportService();
         $ranking = $service->ranking($this->filter());
         $top = array_slice($ranking, 0, 10);
+        $labels = array_column($top, 'product_name');
+        $quantities = array_column($top, 'quantity');
+        $revenues = array_column($top, 'revenue');
 
         return [
             'title' => 'Product performance report',
             'columns' => $this->columns('product'),
             'rows' => $top,
             'summary' => [
-                'Top selling product' => $top !== []
-                    ? $top[0]['product_name'] . ' (' . $top[0]['quantity'] . ')'
-                    : 'No sales',
-                'Products with sales' => Yii::$app->formatter->asInteger(count($ranking)),
-                'Units sold' => Yii::$app->formatter->asInteger(array_sum(array_column($ranking, 'quantity'))),
-                'Revenue generated' => Yii::$app->formatter->asCurrency(array_sum(array_column($ranking, 'revenue'))),
+                ['label' => 'Top selling product', 'value' => $top !== [] ? $top[0]['product_name'] . ' (' . $top[0]['quantity'] . ')' : 'No sales', 'caption' => 'By units sold in range', 'icon' => 'bi-trophy'],
+                ['label' => 'Products with sales', 'value' => Yii::$app->formatter->asInteger(count($ranking)), 'caption' => 'Active products sold in range', 'icon' => 'bi-cup-hot'],
+                ['label' => 'Units sold', 'value' => Yii::$app->formatter->asInteger(array_sum(array_column($ranking, 'quantity'))), 'caption' => 'Completed orders in range', 'icon' => 'bi-box-seam'],
+                ['label' => 'Revenue generated', 'value' => Yii::$app->formatter->asCurrency(array_sum(array_column($ranking, 'revenue'))), 'caption' => 'Completed orders in range', 'icon' => 'bi-cash-coin'],
             ],
             'topRows' => $top,
             'leastRows' => $service->least($this->filter()),
-            'topLabels' => array_column($top, 'product_name'),
-            'topValues' => array_column($top, 'quantity'),
-            'revenueValues' => array_column($top, 'revenue'),
+            'topLabels' => $labels,
+            'topValues' => $quantities,
+            'revenueValues' => $revenues,
         ];
     }
 
@@ -156,28 +211,30 @@ class ReportController extends Controller
         $summary = $service->summary($this->filter());
         $statusRows = $service->statusBreakdown($this->filter());
         $volumeRows = $service->dailyVolume($this->filter());
+        $statusLabels = array_map(
+            static fn(array $row): string => \app\models\Order::statusLabel((string) $row['status']),
+            $statusRows,
+        );
+        $statusValues = array_column($statusRows, 'orders');
+        $volumeLabels = array_column($volumeRows, 'date');
+        $volumeValues = array_column($volumeRows, 'orders');
 
         return [
             'title' => 'Order report',
             'columns' => $this->columns('orders'),
             'rows' => $service->rows($this->filter()),
             'summary' => [
-                'Total orders' => Yii::$app->formatter->asInteger($summary['total']),
-                'Completed' => Yii::$app->formatter->asInteger($summary['completed']),
-                'Cancelled' => Yii::$app->formatter->asInteger($summary['cancelled']),
-                'In progress' => Yii::$app->formatter->asInteger(
-                    $summary['pending'] + $summary['confirmed'] + $summary['processing'],
-                ),
+                ['label' => 'Total orders', 'value' => Yii::$app->formatter->asInteger($summary['total']), 'caption' => 'All statuses in range', 'icon' => 'bi-receipt'],
+                ['label' => 'Completed orders', 'value' => Yii::$app->formatter->asInteger($summary['completed']), 'caption' => 'Completed in range', 'icon' => 'bi-check2-circle'],
+                ['label' => 'Cancelled orders', 'value' => Yii::$app->formatter->asInteger($summary['cancelled']), 'caption' => 'Cancelled in range', 'icon' => 'bi-x-circle'],
+                ['label' => 'In progress', 'value' => Yii::$app->formatter->asInteger($summary['pending'] + $summary['confirmed'] + $summary['processing'] + $summary['ready_for_pickup']), 'caption' => 'Pending to ready for pickup', 'icon' => 'bi-hourglass-split'],
             ],
             'statusRows' => $statusRows,
-            'statusLabels' => array_map(
-                static fn(array $row): string => ucfirst($row['status']),
-                $statusRows,
-            ),
-            'statusValues' => array_column($statusRows, 'orders'),
+            'statusLabels' => $statusLabels,
+            'statusValues' => $statusValues,
             'volumeRows' => $volumeRows,
-            'volumeLabels' => array_column($volumeRows, 'date'),
-            'volumeValues' => array_column($volumeRows, 'orders'),
+            'volumeLabels' => $volumeLabels,
+            'volumeValues' => $volumeValues,
         ];
     }
 
@@ -187,23 +244,56 @@ class ReportController extends Controller
         $summary = $service->summary($this->filter());
         $rows = $service->consumption($this->filter());
         $levels = $service->levels();
+        $consumptionLabels = array_column($rows, 'item');
+        $consumptionValues = array_column($rows, 'consumption');
+        $levelLabels = array_column($levels, 'name');
+        $levelValues = array_column($levels, 'current_stock');
 
         return [
             'title' => 'Inventory report',
             'columns' => $this->columns('inventory'),
             'rows' => $rows,
             'summary' => [
-                'Current stock (units)' => Yii::$app->formatter->asInteger($summary['current_stock']),
-                'Low stock items' => Yii::$app->formatter->asInteger($summary['low_stock']),
-                'Out of stock items' => Yii::$app->formatter->asInteger($summary['out_of_stock']),
-                'Fast moving items' => Yii::$app->formatter->asInteger($summary['fast_moving']),
+                ['label' => 'Current stock', 'value' => Yii::$app->formatter->asInteger($summary['current_stock']), 'caption' => 'Units on hand', 'icon' => 'bi-box-seam'],
+                ['label' => 'Low stock items', 'value' => Yii::$app->formatter->asInteger($summary['low_stock']), 'caption' => 'Below minimum', 'icon' => 'bi-exclamation-triangle'],
+                ['label' => 'Out of stock items', 'value' => Yii::$app->formatter->asInteger($summary['out_of_stock']), 'caption' => 'Need restocking', 'icon' => 'bi-x-circle'],
+                ['label' => 'Fast moving items', 'value' => Yii::$app->formatter->asInteger($summary['fast_moving']), 'caption' => 'Deducted in range', 'icon' => 'bi-lightning-charge'],
             ],
             'consumptionRows' => $rows,
-            'consumptionLabels' => array_column($rows, 'item'),
-            'consumptionValues' => array_column($rows, 'consumption'),
-            'levelLabels' => array_column($levels, 'name'),
-            'levelValues' => array_column($levels, 'current_stock'),
+            'consumptionLabels' => $consumptionLabels,
+            'consumptionValues' => $consumptionValues,
+            'levelLabels' => $levelLabels,
+            'levelValues' => $levelValues,
             'minimumValues' => array_column($levels, 'minimum_stock'),
+        ];
+    }
+
+    private function loyaltyData(): array
+    {
+        $service = new LoyaltyReportService();
+        $filter = $this->filter();
+        $summary = $service->summary($filter);
+        $tiers = $service->tiers($filter);
+        $rows = $service->rows($filter);
+        $tierLabels = array_column($tiers, 'label');
+        $tierValues = array_column($tiers, 'members');
+        $dates = array_column($rows, 'date');
+
+        return [
+            'title' => 'Loyalty report',
+            'columns' => $this->columns('loyalty'),
+            'rows' => $rows,
+            'summary' => [
+                ['label' => 'Total points issued', 'value' => Yii::$app->formatter->asInteger($summary['issued']), 'caption' => 'Earned in range', 'icon' => 'bi-coin'],
+                ['label' => 'Total points redeemed', 'value' => Yii::$app->formatter->asInteger($summary['redeemed']), 'caption' => 'Used in range', 'icon' => 'bi-gift'],
+                ['label' => 'Active loyalty members', 'value' => Yii::$app->formatter->asInteger($summary['activeMembers']), 'caption' => 'With activity in range', 'icon' => 'bi-people'],
+                ['label' => 'Tier tracked', 'value' => '3', 'caption' => 'Bronze / Silver / Gold', 'icon' => 'bi-trophy'],
+            ],
+            'tierLabels' => $tierLabels,
+            'tierValues' => $tierValues,
+            'volumeLabels' => $dates,
+            'earnedValues' => array_column($rows, 'earned'),
+            'redeemedValues' => array_column($rows, 'redeemed'),
         ];
     }
 
@@ -244,6 +334,12 @@ class ReportController extends Controller
                 ['label' => 'Current Stock', 'attribute' => 'current_stock', 'type' => 'number'],
                 ['label' => 'Minimum Stock', 'attribute' => 'minimum_stock', 'type' => 'number'],
                 ['label' => 'Consumption Rate / day', 'attribute' => 'rate', 'type' => 'decimal'],
+            ],
+            'loyalty' => [
+                ['label' => 'Date', 'attribute' => 'date', 'type' => 'date'],
+                ['label' => 'Points issued', 'attribute' => 'earned', 'type' => 'number'],
+                ['label' => 'Points redeemed', 'attribute' => 'redeemed', 'type' => 'number'],
+                ['label' => 'Active members', 'attribute' => 'members', 'type' => 'number'],
             ],
         };
     }

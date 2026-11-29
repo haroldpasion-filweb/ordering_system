@@ -1,5 +1,6 @@
 <?php
 
+use app\services\Navigation;
 use app\models\RoleForm;
 use app\models\User;
 use app\services\RbacPermissionPolicy;
@@ -151,6 +152,9 @@ $permissionModuleLabels = [
     'cart' => 'Cart & checkout',
     'favorite' => 'Favorites',
     'review' => 'Reviews',
+    'loyalty' => 'Loyalty',
+    'reward' => 'Rewards',
+    'reports' => 'Reports',
     'activityLog' => 'Activity logs',
     'notification' => 'Notifications',
     'settings' => 'Settings',
@@ -182,6 +186,7 @@ $permissionDescriptions = [
     'product.archive' => 'Archive or restore products.',
     'product.delete' => 'Delete a product.',
     'order.index' => 'View the page and list of orders.',
+    'order.board' => 'View the live order board.',
     'order.view' => 'View an individual order.',
     'order.create' => 'Create a new order.',
     'order.update' => 'Edit order information.',
@@ -197,6 +202,18 @@ $permissionDescriptions = [
     'favorite.add' => 'Add products to favorites.',
     'favorite.remove' => 'Remove products from favorites.',
     'review.create' => 'Review a product from a completed order.',
+    'loyalty.view' => 'View personal loyalty balance and activity.',
+    'loyalty.redeem' => 'Redeem points for a reward.',
+    'loyalty.transaction.index' => 'View the loyalty transaction list.',
+    'loyalty.adjust' => 'Manually adjust customer loyalty points.',
+    'loyalty.report' => 'View the loyalty report.',
+    'reward.index' => 'View the reward catalog.',
+    'reward.view' => 'View an individual reward.',
+    'reward.create' => 'Create a reward.',
+    'reward.update' => 'Edit a reward.',
+    'reward.delete' => 'Delete a reward.',
+    'reports.view' => 'View report pages.',
+    'reports.export' => 'Download report exports.',
     'activityLog.index' => 'Search and list activity logs.',
     'activityLog.view' => 'View an individual activity log.',
     'notification.index' => 'View personal notifications and unread count.',
@@ -268,7 +285,7 @@ $auditName = static fn(?int $id): string => $id === null ? '—' : ($auditNames[
     <div class="card-body">
         <h2 class="h5">Create role</h2>
         <?php $form = AdminActiveForm::begin([
-            'action' => ['/admin-role/create'],
+            'action' => Navigation::url(Navigation::ADMIN_ROLE_CREATE),
             'method' => 'POST',
             'options' => ['class' => 'row g-2'],
         ]); ?>
@@ -323,7 +340,7 @@ $auditName = static fn(?int $id): string => $id === null ? '—' : ($auditNames[
             'class' => 'btn btn-primary ms-auto',
         ]) ?>
     </div>
-    <?= Html::beginForm(['/admin-role/update-matrix'], 'POST', [
+    <?= Html::beginForm(Navigation::url(Navigation::ADMIN_ROLE_UPDATE_MATRIX), 'POST', [
         'id' => 'role-matrix-form',
         'data-role-matrix-form' => 'true',
     ]) ?>
@@ -467,7 +484,7 @@ $auditName = static fn(?int $id): string => $id === null ? '—' : ($auditNames[
 
 <?php foreach ($roleList as $role) : ?>
     <?php if (!in_array($role->name, $builtInRoles, true)) : ?>
-        <?= Html::beginForm(['/admin-role/delete', 'name' => $role->name], 'POST', [
+        <?= Html::beginForm(Navigation::url(Navigation::ADMIN_ROLE_DELETE, ['name' => $role->name]), 'POST', [
             'id' => 'delete-role-' . $role->name,
         ]) ?>
         <?= Html::endForm() ?>

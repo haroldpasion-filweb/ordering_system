@@ -75,7 +75,7 @@ $this->params['breadcrumbs'][] = $this->title;
                                 'Edit',
                                 ['update', 'id' => $category->id],
                                 [
-                                    'class' => 'btn btn-sm btn-outline-primary',
+                                    'class' => 'btn btn-sm btn-primary',
                                     'aria-label' => 'Edit category ' . $category->name,
                                 ],
                             );

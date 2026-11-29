@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\tests\Functional;
 
 use app\models\Category;
+use app\models\Inventory;
 use app\models\Notification;
 use app\models\Product;
 use app\models\User;
@@ -28,6 +29,14 @@ final class CatalogNotificationCest
         $customer = $this->user($I, 'customer', $suffix);
         $category = new Category(['name' => 'Notice category ' . $suffix, 'status' => Category::STATUS_ACTIVE]);
         $I->assertTrue($category->save(), json_encode($category->getErrors()));
+        $inventory = new Inventory([
+            'name' => 'Notice inventory ' . $suffix,
+            'unit' => 'g',
+            'current_stock' => 100,
+            'minimum_stock' => 10,
+            'status' => Inventory::STATUS_ACTIVE,
+        ]);
+        $I->assertTrue($inventory->save(), json_encode($inventory->getErrors()));
 
         $productName = 'Notice product ' . $suffix;
         $I->amLoggedInAs($admin);
@@ -38,6 +47,8 @@ final class CatalogNotificationCest
             'Product[price]' => '12.00',
             'Product[description]' => 'Catalog notice description.',
             'Product[status]' => (string) Product::STATUS_ACTIVE,
+            'ingredients[0][inventory_id]' => (string) $inventory->id,
+            'ingredients[0][quantity_required]' => '1',
         ]);
         $I->see('Product created.');
         $product = Product::findOne(['name' => $productName]);
@@ -61,6 +72,8 @@ final class CatalogNotificationCest
             'Product[category_id]' => (string) $category->id,
             'Product[price]' => '12.00',
             'Product[status]' => (string) Product::STATUS_ACTIVE,
+            'ingredients[0][inventory_id]' => (string) $inventory->id,
+            'ingredients[0][quantity_required]' => '1',
         ]);
         $I->see('Product updated.');
         $I->assertNotNull(Notification::findOne([

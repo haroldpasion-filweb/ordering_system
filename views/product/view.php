@@ -1,5 +1,6 @@
 <?php
 
+use app\services\Navigation;
 use app\models\Product;
 use yii\helpers\Html;
 
@@ -30,8 +31,8 @@ $isFavorite = isset(($favoriteIds ?? [])[(int) $model->id]);
         </div>
         <?php if ($canViewProducts) : ?>
             <?= Html::a(
-                'Back to products',
-                ['/product/index'],
+                'Back to menu',
+                Navigation::url(Navigation::PRODUCT_INDEX),
                 ['class' => 'btn btn-outline-secondary'],
             ) ?>
         <?php endif; ?>
@@ -64,6 +65,11 @@ $isFavorite = isset(($favoriteIds ?? [])[(int) $model->id]);
                         <?php if ($model->is_featured) : ?>
                             <span class="badge rounded-pill product-featured-badge">
                                 <i class="me-1" aria-hidden="true"></i>Featured
+                            </span>
+                        <?php endif; ?>
+                        <?php if ($model->is_special) : ?>
+                            <span class="badge rounded-pill text-bg-warning">
+                                <i class="me-1 bi bi-lightning-charge" aria-hidden="true"></i>Today’s special
                             </span>
                         <?php endif; ?>
                         <?php if ($canManageProducts && !$model->isActive()) : ?>
@@ -100,7 +106,7 @@ $isFavorite = isset(($favoriteIds ?? [])[(int) $model->id]);
                                     </strong>
                                 </div>
                                 <?= Html::beginForm(
-                                    ['/cart/add', 'id' => $model->id],
+                                    Navigation::url(Navigation::CART_ADD, ['id' => $model->id]),
                                     'POST',
                                     ['class' => 'd-flex flex-wrap align-items-end gap-3'],
                                 ) ?>
@@ -127,18 +133,19 @@ $isFavorite = isset(($favoriteIds ?? [])[(int) $model->id]);
                             <?= Html::beginForm(
                                 [$isFavorite ? '/favorite/remove' : '/favorite/add', 'id' => $model->id],
                                 'POST',
+                                ['class' => 'js-favorite'],
                             ) ?>
                             <?= Html::submitButton(
                                 '<i class="bi ' . ($isFavorite ? 'bi-heart-fill' : 'bi-heart') . ' me-1" aria-hidden="true"></i>'
                                 . ($isFavorite ? 'Remove from favorites' : 'Add to favorites'),
-                                ['class' => 'btn btn-outline-primary', 'encode' => false],
+                                ['class' => 'btn btn-outline-danger', 'encode' => false, 'data-favorite-button' => ''],
                             ) ?>
                             <?= Html::endForm() ?>
                         <?php endif; ?>
 
                         <?php if ($canManageProducts) : ?>
-                            <?= Html::a('Edit product', ['/product/update', 'id' => $model->id], [
-                                'class' => 'btn btn-outline-primary',
+                            <?= Html::a('Edit product', Navigation::url(Navigation::PRODUCT_UPDATE, ['id' => $model->id]), [
+                                'class' => 'btn btn-primary',
                             ]) ?>
                         <?php endif; ?>
 
@@ -147,12 +154,12 @@ $isFavorite = isset(($favoriteIds ?? [])[(int) $model->id]);
                             && $model->isActive()
                         ) : ?>
                             <?= Html::beginForm(
-                                ['/product/archive', 'id' => $model->id],
+                                Navigation::url(Navigation::PRODUCT_ARCHIVE, ['id' => $model->id]),
                                 'POST',
                                 ['class' => 'd-inline'],
                             ) ?>
                             <?= Html::submitButton('Archive product', [
-                                'class' => 'btn btn-outline-danger',
+                                'class' => 'btn btn-outline-secondary',
                                 'data-confirm-modal' => 'Archive this product?',
                             ]) ?>
                             <?= Html::endForm() ?>
@@ -160,7 +167,7 @@ $isFavorite = isset(($favoriteIds ?? [])[(int) $model->id]);
 
                         <?php if ($canDeleteProducts) : ?>
                             <?= Html::beginForm(
-                                ['/product/delete', 'id' => $model->id],
+                                Navigation::url(Navigation::PRODUCT_DELETE, ['id' => $model->id]),
                                 'POST',
                                 ['class' => 'd-inline'],
                             ) ?>

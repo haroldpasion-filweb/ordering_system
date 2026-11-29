@@ -12,8 +12,10 @@ use yii\helpers\Html;
  * @var array<string, string> $summary
  * @var list<array{label: string, attribute: string, type?: string}> $columns
  * @var list<array<string, mixed>> $rows
+ * @var list<string> $chartImages
  */
 
+$chartImages ??= [];
 $plain = static fn(string $value): string => str_replace('₱', 'PHP ', $value);
 ?>
 <!doctype html>
@@ -35,6 +37,10 @@ $plain = static fn(string $value): string => str_replace('₱', 'PHP ', $value);
         .data td { border: 1px solid #ddd; padding: 5px 6px; }
         .data tr:nth-child(even) td { background: #faf7f4; }
         .data td.number { text-align: right; }
+        .charts { margin-top: 14px; }
+        .charts h2 { font-size: 11px; margin: 0 0 6px; color: #4a2a17; }
+        .chart-image { display: block; width: 100%; max-width: 100%; margin: 0 0 10px; border: 1px solid #ddd; break-inside: avoid; }
+        .chart-empty { color: #777; font-size: 8px; }
         footer { margin-top: 14px; border-top: 1px solid #ddd; padding-top: 6px; color: #777; font-size: 8px; }
     </style>
 </head>
@@ -47,13 +53,35 @@ $plain = static fn(string $value): string => str_replace('₱', 'PHP ', $value);
     <table class="summary">
         <tr>
             <?php foreach ($summary as $label => $value) : ?>
+                <?php
+                $caption = null;
+                if (is_array($value)) {
+                    $caption = isset($value['caption']) ? (string) $value['caption'] : null;
+                    $label = (string) ($value['label'] ?? $label);
+                    $value = (string) ($value['value'] ?? '');
+                }
+                ?>
                 <td>
                     <div class="label"><?= Html::encode((string) $label) ?></div>
                     <div class="value"><?= Html::encode($plain((string) $value)) ?></div>
+                    <?php if ($caption !== null && $caption !== '') : ?>
+                        <div class="meta"><?= Html::encode($caption) ?></div>
+                    <?php endif; ?>
                 </td>
             <?php endforeach; ?>
         </tr>
     </table>
+
+    <?php if ($chartImages !== []) : ?>
+        <section class="charts">
+            <h2>Visual analytics</h2>
+            <?php foreach ($chartImages as $image) : ?>
+                <img class="chart-image" src="<?= Html::encode($image) ?>" alt="Report chart">
+            <?php endforeach; ?>
+        </section>
+    <?php else : ?>
+        <p class="chart-empty">Charts are captured from the report page; use Export PDF there to include them.</p>
+    <?php endif; ?>
 
     <table class="data">
         <thead>

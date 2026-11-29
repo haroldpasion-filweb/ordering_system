@@ -1,5 +1,6 @@
 <?php
 
+use app\services\Navigation;
 use app\models\Product;
 use app\services\ShoppingCart;
 use app\widgets\ToolTip;
@@ -19,26 +20,25 @@ $this->title = 'Shopping cart';
             <h1 class="mb-0 h3"><?= Html::encode($this->title) ?></h1>
         </div>
         <?php if (Yii::$app->user->can('product.index')) : ?>
-            <?= Html::a('Continue shopping', ['/product/index'], ['class' => 'btn btn-outline-primary']) ?>
+            <?= Html::a('Continue shopping', Navigation::url(Navigation::PRODUCT_INDEX), ['class' => 'btn btn-primary']) ?>
         <?php endif; ?>
     </div>
 
     <?php if ($summary['lines'] === []): ?>
-        <div class="card admin-panel">
+        <div class="card bg-transparent admin-panel cafebara-empty-state">
             <div class="py-5 card-body text-center">
-                <h2 class="h5">Your cart is empty</h2>
-                <p class="text-body-secondary">Choose active products from the catalog.</p>
-                <?php if (Yii::$app->user->can('product.index')) : ?>
-                    <?= Html::a('Browse menu', ['/product/index'], ['class' => 'btn btn-primary']) ?>
-                <?php endif; ?>
+                <span class="cafebara-empty-icon" aria-hidden="true"><i class="bi bi-cup-hot"></i></span>
+                <h2 class="mt-3 h5">Your cart is waiting for its first drink.</h2>
+                <p class="mb-3 text-body-secondary">Browse our menu to get started.</p>
+                <?= Html::a('Browse Menu', Navigation::url(Navigation::MENU), ['class' => 'btn btn-primary']) ?>
             </div>
         </div>
     <?php else: ?>
         <div class="row g-4">
-            <div class="col-12 col-lg-8 p-3 card admin-panel cart-items-panel">
+            <div class="col-12 col-lg-8 p-3 card bg-transparent admin-panel cart-items-panel">
                 <?php foreach ($summary['lines'] as $line): ?>
                     <?php $product = $line['product']; ?>
-                    <article class="mb-3 card admin-panel">
+                    <article class="mb-3 card bg-transparent admin-panel">
                         <div class="card-body">
                             <div class="d-flex flex-wrap gap-3 align-items-center">
                                 <?php if ($product->getImageUrl() !== null) : ?>
@@ -49,7 +49,7 @@ $this->title = 'Shopping cart';
                                     ]) ?>
                                     <div class="cart-item-media">
                                         <?php if ($canViewProduct) : ?>
-                                            <?= Html::a($image, ['/product/view', 'id' => $product->id]) ?>
+                                            <?= Html::a($image, Navigation::url(Navigation::PRODUCT_VIEW, ['id' => $product->id])) ?>
                                             <div class="cart-item-overlay" aria-hidden="true">
                                                 <i class="bi bi-zoom-in cart-item-overlay-icon"></i>
                                                 <span class="cart-item-overlay-label">View</span>
@@ -71,7 +71,7 @@ $this->title = 'Shopping cart';
                                     <strong><?= Yii::$app->formatter->asCurrency($product->price) ?> each</strong>
                                 </div>
                                 <?php if (Yii::$app->user->can('cart.update')) : ?>
-                                    <?= Html::beginForm(['/cart/update', 'id' => $product->id], 'POST', [
+                                    <?= Html::beginForm(Navigation::url(Navigation::CART_UPDATE_QUANTITY, ['id' => $product->id]), 'POST', [
                                         'class' => 'd-flex align-items-end gap-2',
                                     ]) ?>
                                     <?= Html::input('number', 'quantity', $line['quantity'], [
@@ -81,7 +81,7 @@ $this->title = 'Shopping cart';
                                         'step' => 1,
                                         'aria-label' => 'Quantity of ' . $product->name,
                                     ]) ?>
-                                    <?= Html::submitButton('Update', ['class' => 'btn btn-outline-primary']) ?>
+                                    <?= Html::submitButton('Update', ['class' => 'btn btn-primary']) ?>
                                     <?= Html::endForm() ?>
                                 <?php endif; ?>
                                 <div class="text-end">
@@ -89,7 +89,7 @@ $this->title = 'Shopping cart';
                                     <strong><?= Yii::$app->formatter->asCurrency($line['subtotal']) ?></strong>
                                 </div>
                                 <?php if (Yii::$app->user->can('cart.remove')) : ?>
-                                    <?= Html::beginForm(['/cart/remove', 'id' => $product->id], 'POST', [
+                                    <?= Html::beginForm(Navigation::url(Navigation::CART_REMOVE, ['id' => $product->id]), 'POST', [
                                         'class' => 'ms-lg-2',
                                     ]) ?>
                                     <?= Html::submitButton('Remove', [
@@ -104,7 +104,7 @@ $this->title = 'Shopping cart';
                 <?php endforeach; ?>
             </div>
             <div class="col-12 col-lg-4">
-                <section class="card admin-panel">
+                <section class="card bg-transparent admin-panel">
                     <div class="card-body">
                         <h2 class="h5">Order summary</h2>
                         <div class="d-flex my-3 justify-content-between">
@@ -116,7 +116,7 @@ $this->title = 'Shopping cart';
                             <strong><?= Yii::$app->formatter->asCurrency($summary['total']) ?></strong>
                         </div>
                         <?php if (Yii::$app->user->can('cart.checkout')) : ?>
-                            <?= Html::a('Continue to checkout', ['/cart/checkout'], [
+                            <?= Html::a('Continue to checkout', Navigation::url(Navigation::CART_CHECKOUT), [
                                 'class' => 'btn btn-primary w-100',
                             ]) ?>
                         <?php endif; ?>

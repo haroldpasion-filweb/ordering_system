@@ -1,5 +1,6 @@
 <?php
 
+use app\services\Navigation;
 use app\models\Product;
 use yii\helpers\Html;
 
@@ -18,6 +19,8 @@ $canDeleteProducts = Yii::$app->user->can('product.delete');
 $canViewAudit = $canUpdateProducts || $canArchiveProducts || $canDeleteProducts;
 $canFavorite = !Yii::$app->user->isGuest && Yii::$app->user->can('favorite.index');
 $isFavorite = isset($favoriteIds[(int) $product->id]);
+$stockStatus = $product->stockStatus();
+$specialProducts = $product->is_special ? [$product] : [];
 ?>
 
 <article class="card h-100 position-relative product-card product-catalog-card">
@@ -26,6 +29,8 @@ $isFavorite = isset($favoriteIds[(int) $product->id]);
             <?= Html::img($product->getImageUrl(), [
                 'class' => 'product-card-image',
                 'alt' => $product->name,
+                'width' => 640,
+                'height' => 480,
                 'loading' => 'lazy',
             ]) ?>
             <?php if ($canViewProduct) : ?>
@@ -39,6 +44,11 @@ $isFavorite = isset($favoriteIds[(int) $product->id]);
                 <i class="bi bi-cup-hot"></i>
             </div>
         <?php endif; ?>
+        <?php if ($product->is_special) : ?>
+            <span class="badge rounded-pill product-special-badge">
+                <i class="me-1 bi bi-lightning-charge-fill" aria-hidden="true"></i>Today’s special
+            </span>
+        <?php endif; ?>
         <?php if ($canFavorite) : ?>
             <?php
             $favoriteLabel = $isFavorite ? 'Remove from favorites' : 'Add to favorites';
@@ -46,13 +56,14 @@ $isFavorite = isset($favoriteIds[(int) $product->id]);
             <?= Html::beginForm(
                 [$isFavorite ? '/favorite/remove' : '/favorite/add', 'id' => $product->id],
                 'POST',
-                ['class' => 'product-card-favorite'],
+                ['class' => 'product-card-favorite js-favorite'],
             ) ?>
             <?= Html::submitButton('<i class="bi ' . ($isFavorite ? 'bi-heart-fill' : 'bi-heart') . '" aria-hidden="true"></i>', [
-                'class' => 'btn btn-sm btn-light rounded-circle shadow-sm',
+                'class' => 'btn btn-sm btn-outline-danger rounded-circle shadow-sm',
                 'encode' => false,
                 'aria-label' => $favoriteLabel,
                 'aria-pressed' => $isFavorite ? 'true' : 'false',
+                'data-favorite-button' => '',
                 'title' => $favoriteLabel,
             ]) ?>
             <?= Html::endForm() ?>
@@ -60,34 +71,36 @@ $isFavorite = isset($favoriteIds[(int) $product->id]);
     </div>
 
     <div class="d-flex flex-column card-body">
-        <p class="mb-2 product-category">
-            <?= Html::encode($product->categoryRecord?->name ?? 'Cafébara menu') ?>
-        </p>
+        <div class="d-flex flex-wrap mb-2 gap-2 align-items-center">
+            <p class="mb-0 product-category">
+                <?= Html::encode($product->categoryRecord?->name ?? 'Cafébara menu') ?>
+            </p>
+            <span class="badge rounded-pill <?= Html::encode($product->stockBadgeClass()) ?> product-stock-badge">
+                <?= Html::encode($product->stockLabel()) ?>
+            </span>
+        </div>
         <?= $this->render('_rating_stars', [
             'summary' => $ratingSummaries[(int) $product->id] ?? null,
         ]) ?>
-        <h2 class="mb-2 h5">
+        <h3 class="mb-2 h5">
             <?php if ($canViewProduct) : ?>
-                <?= Html::a(Html::encode($product->name), ['/product/view', 'id' => $product->id], [
+                <?= Html::a(Html::encode($product->name), Navigation::url(Navigation::PRODUCT_VIEW, ['id' => $product->id]), [
                     'class' => 'stretched-link link-body-emphasis text-decoration-none',
                 ]) ?>
             <?php else : ?>
                 <?= Html::encode($product->name) ?>
             <?php endif; ?>
-        </h2>
+        </h3>
         <p class="mb-3 text-body-secondary small">
             <?= Html::encode($product->description ?? '') ?>
         </p>
         <div class="d-flex mt-auto gap-2 justify-content-between align-items-center">
             <strong class="product-card-price"><?= Yii::$app->formatter->asCurrency($product->price) ?></strong>
-            <?php if ($canViewProduct) : ?>
-                <span class="text-primary fw-semibold small">Click to view details</span>
-            <?php endif; ?>
         </div>
         <?php
         $canAddToCart = Yii::$app->user->isGuest || Yii::$app->user->can('cart.add');
         ?>
-        <?php if ($canAddToCart && $product->isActive()) : ?>
+        <?php if ($canAddToCart && $stockStatus !== 'out') : ?>
             <?php if ($batchFormId !== null) : ?>
                 <div class="d-flex gap-2 mt-3 align-items-center position-relative z-2">
                     <label class="mb-0 form-label small" for="qty-<?= $product->id ?>">Quantity</label>
@@ -99,11 +112,14 @@ $isFavorite = isset($favoriteIds[(int) $product->id]);
                         'step' => 1,
                         'form' => $batchFormId,
                         'aria-label' => 'Quantity of ' . $product->name . ' for the batch add',
+                        'data-card-quantity' => (string) $product->id,
                     ]) ?>
                 </div>
             <?php endif; ?>
-            <?= Html::beginForm(['/cart/add', 'id' => $product->id], 'POST', [
-                'class' => 'position-relative z-2 mt-3',
+            <?= Html::beginForm(Navigation::url(Navigation::CART_ADD, ['id' => $product->id]), 'POST', [
+                'class' => 'position-relative z-2 mt-3 js-cart-add',
+                'data-cart-ajax' => '1',
+                'data-quantity-source' => '#qty-' . $product->id,
             ]) ?>
             <?= Html::hiddenInput('quantity', '1') ?>
             <?= Html::submitButton('Add to cart', ['class' => 'btn btn-primary w-100']) ?>
@@ -112,36 +128,36 @@ $isFavorite = isset($favoriteIds[(int) $product->id]);
         <?php if ($canUpdateProducts || $canArchiveProducts || $canDeleteProducts) : ?>
             <div class="mt-3 position-relative z-2 product-card-actions">
                 <?php if ($canUpdateProducts) : ?>
-                    <?= Html::a('Edit', ['/product/update', 'id' => $product->id], [
-                        'class' => 'btn btn-sm btn-outline-primary',
+                    <?= Html::a('Edit', Navigation::url(Navigation::PRODUCT_UPDATE, ['id' => $product->id]), [
+                        'class' => 'btn btn-sm btn-primary',
                     ]) ?>
                 <?php endif; ?>
                 <?php if ($canArchiveProducts && $product->isActive()) : ?>
                     <?= Html::beginForm(
-                        ['/product/archive', 'id' => $product->id],
+                        Navigation::url(Navigation::PRODUCT_ARCHIVE, ['id' => $product->id]),
                         'POST',
                         ['class' => 'd-inline'],
                     ) ?>
                     <?= Html::submitButton('Archive', [
-                        'class' => 'btn btn-sm btn-outline-danger',
+                        'class' => 'btn btn-sm btn-outline-secondary',
                         'data-confirm-modal' => 'Archive this product?',
                     ]) ?>
                     <?= Html::endForm() ?>
                 <?php elseif ($canUpdateProducts && !$product->isActive()) : ?>
                     <?= Html::beginForm(
-                        ['/product/restore', 'id' => $product->id],
+                        Navigation::url(Navigation::PRODUCT_RESTORE, ['id' => $product->id]),
                         'POST',
                         ['class' => 'd-inline'],
                     ) ?>
                     <?= Html::submitButton('Restore', [
-                        'class' => 'btn btn-sm btn-outline-success',
+                        'class' => 'btn btn-sm btn-outline-primary',
                         'data-confirm-modal' => 'Restore this product to the active catalog?',
                     ]) ?>
                     <?= Html::endForm() ?>
                 <?php endif; ?>
                 <?php if ($canDeleteProducts) : ?>
                     <?= Html::beginForm(
-                        ['/product/delete', 'id' => $product->id],
+                        Navigation::url(Navigation::PRODUCT_DELETE, ['id' => $product->id]),
                         'POST',
                         ['class' => 'd-inline'],
                     ) ?>

@@ -1,5 +1,6 @@
 <?php
 
+use app\services\Navigation;
 use app\models\User;
 use app\widgets\AdminActiveForm;
 use yii\helpers\Html;
@@ -12,16 +13,16 @@ $this->title = 'Edit user details';
 
 <div class="row justify-content-center">
     <div class="col-12 col-xl-8">
-        <div class="d-flex justify-content-between align-items-start gap-3 mb-4">
+        <div class="d-flex gap-3 mb-4 justify-content-between align-items-start">
             <div>
-                <p class="text-uppercase small fw-semibold text-body-secondary mb-1">Administration</p>
-                <h1 class="h3 mb-1">Edit user details</h1>
-                <p class="text-body-secondary mb-0">
+                <p class="mb-1 text-uppercase fw-semibold text-body-secondary small">Administration</p>
+                <h1 class="mb-1 h3">Edit user details</h1>
+                <p class="mb-0 text-body-secondary">
                     Update the account's name, username, and email address.
                 </p>
             </div>
             <?php if (Yii::$app->user->can('user.index')) : ?>
-                <?= Html::a('Back to user list', ['/admin-user/list'], [
+                <?= Html::a('Back to user list', Navigation::url(Navigation::ADMIN_USER_INDEX), [
                     'class' => 'btn btn-outline-secondary',
                 ]) ?>
             <?php endif; ?>
@@ -59,7 +60,7 @@ $this->title = 'Edit user details';
                 <div class="d-flex flex-wrap gap-2 mt-4">
                     <?= Html::submitButton('Save changes', ['class' => 'btn btn-primary']) ?>
                     <?php if (Yii::$app->user->can('user.index')) : ?>
-                        <?= Html::a('Cancel', ['/admin-user/list'], [
+                        <?= Html::a('Cancel', Navigation::url(Navigation::ADMIN_USER_INDEX), [
                             'class' => 'btn btn-outline-secondary',
                         ]) ?>
                     <?php endif; ?>

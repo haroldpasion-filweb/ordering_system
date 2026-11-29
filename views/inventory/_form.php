@@ -1,5 +1,6 @@
 <?php
 
+use app\services\Navigation;
 use app\models\Inventory;
 use app\widgets\AdminActiveForm;
 use yii\helpers\Html;
@@ -24,7 +25,7 @@ use yii\helpers\Html;
             <?= Html::submitButton($model->isNewRecord ? 'Create item' : 'Save item', ['class' => 'btn btn-primary']) ?>
             <?= Html::a(
                 'Cancel',
-                Yii::$app->user->can('inventory.index') ? ['index'] : ['/site/dashboard'],
+                Yii::$app->user->can('inventory.index') ? ['index'] : Navigation::url(Navigation::DASHBOARD),
                 ['class' => 'btn btn-outline-secondary'],
             ) ?>
         </div>

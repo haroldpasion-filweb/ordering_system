@@ -21,11 +21,12 @@ final class CustomerDashboardViewTest extends Unit
         $user->method('can')->willReturn(false);
         Yii::$app->set('user', $user);
 
-        $html = (new View())->renderFile(Yii::getAlias('@app/views/customer/dashboard.php'), [
+        $html = (new View())->renderFile(Yii::getAlias('@app/views/customer/index.php'), [
             'featuredDataProvider' => null,
             'orderCount' => 0,
         ]);
 
-        self::assertStringNotContainsString('Featured drinks and bites', $html);
+        self::assertStringNotContainsString('Featured drinks & bites', $html);
+        self::assertStringNotContainsString('Today’s specials', $html);
     }
 }

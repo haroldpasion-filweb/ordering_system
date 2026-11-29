@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use app\services\Navigation;
+
 use yii\helpers\Html;
 
 /** @var yii\web\View $this */
@@ -16,7 +18,7 @@ use yii\helpers\Html;
 /** @var list<float> $revenueValues */
 
 $this->title = 'Product performance';
-$this->params['breadcrumbs'][] = ['label' => 'Reports', 'url' => ['/report/sales']];
+$this->params['breadcrumbs'][] = ['label' => 'Reports', 'url' => Navigation::url(Navigation::REPORT_SALES)];
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="d-flex flex-wrap gap-3 mb-4 justify-content-between align-items-center">
@@ -67,7 +69,11 @@ $this->params['breadcrumbs'][] = $this->title;
 <section class="mb-4 card cafebara-dashboard-card">
     <div class="card-header"><h2 class="mb-0 h5">Top selling products</h2></div>
     <div class="p-0 card-body">
-        <?= $this->render('_table', ['columns' => $columns, 'rows' => $topRows]) ?>
+        <?= $this->render('_table', [
+            'columns' => $columns,
+            'rows' => $topRows,
+            'pageParam' => 'topProductsPage',
+        ]) ?>
     </div>
 </section>
 
@@ -78,6 +84,7 @@ $this->params['breadcrumbs'][] = $this->title;
             'columns' => $columns,
             'rows' => $leastRows,
             'emptyMessage' => 'No active products.',
+            'pageParam' => 'leastProductsPage',
         ]) ?>
     </div>
 </section>

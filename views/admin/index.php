@@ -1,5 +1,6 @@
 <?php
 
+use app\services\Navigation;
 /** @var yii\web\View $this */
 /** @var int $userCount */
 /** @var int $activeUserCount */
@@ -22,22 +23,22 @@ $displayName = $identity instanceof User
     : 'there';
 ?>
 
-<section class="card dashboard-welcome-card dashboard-welcome-admin border-0 mb-4">
-    <div class="card-body row align-items-center g-4">
+<section class="mb-4 card border-0 dashboard-welcome-card dashboard-welcome-admin">
+    <div class="row g-4 card-body align-items-center">
         <div class="col">
-            <span class="dashboard-welcome-role mb-3">
+            <span class="mb-3 dashboard-welcome-role">
                 <i class="bi bi-shield-check" aria-hidden="true"></i> Administration
             </span>
-            <h1 class="h3 mt-2 mb-2">Welcome, <?= Html::encode($displayName) ?></h1>
+            <h1 class="mt-2 mb-2 h3">Welcome, <?= Html::encode($displayName) ?></h1>
             <p class="mb-3">Manage access, keep the catalog healthy, and monitor cafe operations.</p>
             <div class="d-flex flex-wrap gap-2">
                 <?php if (Yii::$app->user->can('user.index')) : ?>
-                    <?= Html::a('Manage people', ['/admin-user/list'], ['class' => 'btn btn-cafebara-light']) ?>
+                    <?= Html::a('Manage people', Navigation::url(Navigation::ADMIN_USER_INDEX), ['class' => 'btn btn-cafebara-light']) ?>
                 <?php elseif (Yii::$app->user->can('user.create')) : ?>
-                    <?= Html::a('Create account', ['/admin-user/create'], ['class' => 'btn btn-cafebara-light']) ?>
+                    <?= Html::a('Create account', Navigation::url(Navigation::ADMIN_USER_CREATE), ['class' => 'btn btn-cafebara-light']) ?>
                 <?php endif; ?>
                 <?php if (Yii::$app->user->can('user.assignRole')) : ?>
-                    <?= Html::a('Review roles', ['/admin-role/index'], ['class' => 'btn btn-cafebara-outline-light']) ?>
+                    <?= Html::a('Review roles', Navigation::url(Navigation::ADMIN_ROLE_INDEX), ['class' => 'btn btn-cafebara-outline-light']) ?>
                 <?php endif; ?>
             </div>
         </div>
@@ -58,18 +59,12 @@ $displayName = $identity instanceof User
         [
             ["Today's revenue", Yii::$app->formatter->asCurrency($todaySales['revenue']), 'bi-cash-coin', 'Completed orders today'],
             ["Today's orders", $todaySales['orders'], 'bi-receipt', 'All statuses today'],
-            ['Average order value', Yii::$app->formatter->asCurrency($todaySales['aov']), 'bi-graph-up', 'Completed orders today'],
+            ['Pending orders', $pendingOrderCount, 'bi-hourglass-split', 'Need attention'],
             ['Current low stock', $lowStockCount, 'bi-exclamation-triangle', 'Below minimum'],
-            ['People with access', $userCount, 'bi-people', 'Total accounts'],
-            ['Active accounts', $activeUserCount, 'bi-person-check', 'Allowed to sign in'],
-            ['Active products', $productCount, 'bi-cup-hot', 'Visible in catalog'],
-            ['Pending orders', $pendingOrderCount, 'bi-receipt', 'Need attention'],
-            ['Inventory items', $inventoryCount, 'bi-box-seam', 'Active tracked items'],
-            ['Out of stock', $outOfStockCount, 'bi-x-circle', 'Need restocking'],
         ] as [$label, $value, $icon, $caption]
-) : ?>
+    ) : ?>
         <div class="col-12 col-sm-6 col-xl-3">
-            <section class="small-box cafebara-stat-card h-100">
+            <section class="h-100 small-box cafebara-stat-card">
                 <div class="inner">
                     <p><?= Html::encode($label) ?></p>
                     <h3 class="cafebara-stat-value"><?= Html::encode((string) $value) ?></h3>
@@ -86,5 +81,19 @@ $displayName = $identity instanceof User
         <?= $this->render('../shared/_order_status_chart', [
             'orderStatusCounts' => $orderStatusCounts,
         ]) ?>
+    </div>
+</div>  
+
+<div class="row g-4">
+    <div class="col-12 col-xl-8">
+        <?= $this->render('../shared/_product_highlights', [
+            'featuredProducts' => $featuredProducts ?? [],
+            'specialProducts' => $specialProducts ?? [],
+            'favoriteIds' => $favoriteIds ?? [],
+            'ratingSummaries' => $ratingSummaries ?? [],
+        ]) ?>
+    </div>
+    <div class="col-12 col-xl-4 d-flex flex-column">
+        <?= $this->render('../shared/_best_sellers', ['bestSellers' => $bestSellers ?? []]) ?>
     </div>
 </div>
