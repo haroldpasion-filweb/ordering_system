@@ -85,6 +85,20 @@ class Product extends ActiveRecord
         ];
     }
 
+    public function beforeSave($insert): bool
+    {
+        if (!parent::beforeSave($insert)) {
+            return false;
+        }
+
+        // A product cannot occupy both highlight lists; specials take precedence.
+        if ((bool) $this->is_special) {
+            $this->is_featured = false;
+        }
+
+        return true;
+    }
+
     public function attributeLabels(): array
     {
         return array_merge(parent::attributeLabels(), [

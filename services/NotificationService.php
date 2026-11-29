@@ -93,7 +93,7 @@ final class NotificationService
         ?int $orderId = null,
         ?string $status = null,
     ): void {
-        $actorId = (int) Yii::$app->user->id;
+        $actorId = Yii::$app->has('user') ? (int) Yii::$app->user->id : 0;
         $rows = [];
         $createdAt = time();
         $resolvedCategory = $category ?? Notification::categoryForType($type);

@@ -83,7 +83,7 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 
 - entry: `modules/api/Module` maps `/api/...` patterns and disables sessions for API routes.
 - logic: `ApiController` handles bearer auth, JSON errors and envelopes; `OrderCreateForm` and `RegisterForm` validate input; `RegistrationService::register` owns signup writes shared with the website.
-- data: `ApiToken` stores only hashed tokens with expiry/revocation; `OrderService` and `OrderStatusService` own order writes.
+- data: `ApiToken` stores only hashed tokens with expiry/revocation; `Product::beforeSave` keeps highlight flags exclusive; `OrderService` and `OrderStatusService` own order writes.
 - presentation/output: `yii\rest\Serializer` renders JSON; no views.
 - config: `config/web.php` and `config/test.php` register the module; `config/params.php` supplies `apiCorsOrigins` from `API_CORS_ORIGINS`; `docs/API.md` and the Postman collection document it.
 
@@ -122,6 +122,7 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 
 ## Changelog
 
+- 2026-11-29 (fix, local): special products could also appear featured -> flags were trusted on save -> Product::beforeSave clears is_featured when is_special. Test: ProductTest
 - 2026-11-29 (feat, local): mobile detail had no category label -> product payload omitted category name -> eager-load categoryRecord and add category_name to menu, highlights and detail. Test: ApiCest::catalogIsPublicAndPaginated
 - 2026-11-28 (fix, local): notification preflight 404'd before Cors -> POST-only URL rule -> added generic read route for OPTIONS. Test: curl OPTIONS /api/notifications/9/read
 - 2026-11-28 (feat, local): account settings had no API -> profile, password and deactivation actions were web-only -> added bearer routes that reuse web forms and revoke tokens. Test: ApiCustomerCest

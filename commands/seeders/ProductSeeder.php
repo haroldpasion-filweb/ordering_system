@@ -13,6 +13,10 @@ use yii\db\Transaction;
 
 class ProductSeeder
 {
+    private const MAX_IMAGE_BYTES = 786432;
+    private const MAX_IMAGE_DIMENSION = 1000;
+    private const IMAGE_QUALITY = 75;
+
     public function run(): int
     {
         $records = [
@@ -21,13 +25,13 @@ class ProductSeeder
                 'Espresso, steamed milk, and a soft caramel finish.',
                 'Coffee',
                 145.00,
-                true,
+                false,
                 true,
                 'house_latte.webp',
             ],
             [
                 'Brown Sugar Cold Brew',
-                'Slow-steeped coffee with brown sugas ar and cream.',
+                'Slow-steeped coffee with brown sugar and cream.',
                 'Coffee',
                 160.00,
                 true,
@@ -48,7 +52,7 @@ class ProductSeeder
                 'Cocoa-rich cookie baked for the afternoon break.',
                 'Pastries',
                 85.00,
-                true,
+                false,
                 true,
                 'Dark_Chocolate_Cookie.webp',
             ],
@@ -79,7 +83,7 @@ class ProductSeeder
                 );
             }
 
-            [$imageData, $imageMime] = $this->loadImage($imageName);
+            [$imageData, $imageMime, $imageName] = $this->loadImage($imageName);
             $transaction = Product::getDb()->beginTransaction();
 
             try {
@@ -117,7 +121,7 @@ class ProductSeeder
     }
 
     /**
-     * @return array{string, string}
+     * @return array{string, string, string}
      */
     private function loadImage(string $imageName): array
     {
@@ -141,7 +145,39 @@ class ProductSeeder
             throw new RuntimeException("Product image is invalid: {$imageName}");
         }
 
-        return [$imageData, $imageMime];
+        if (strlen($imageData) <= self::MAX_IMAGE_BYTES) {
+            return [$imageData, $imageMime, $imageName];
+        }
+
+        // MariaDB's default max_allowed_packet is 1 MB; oversized seed photos must be re-encoded.
+        if (!function_exists('imagecreatefromstring') || !function_exists('imagewebp')) {
+            throw new RuntimeException('GD with WebP support is required to seed oversized product images.');
+        }
+
+        $source = imagecreatefromstring($imageData);
+        if ($source === false) {
+            throw new RuntimeException("Product image cannot be decoded: {$imageName}");
+        }
+
+        $width = imagesx($source);
+        $height = imagesy($source);
+        $factor = min(1, self::MAX_IMAGE_DIMENSION / max($width, $height));
+        $target = imagecreatetruecolor((int) round($width * $factor), (int) round($height * $factor));
+        imagealphablending($target, false);
+        imagesavealpha($target, true);
+        imagecopyresampled($target, $source, 0, 0, 0, 0, imagesx($target), imagesy($target), $width, $height);
+
+        ob_start();
+        $encoded = imagewebp($target, null, self::IMAGE_QUALITY);
+        $webpData = ob_get_clean();
+        imagedestroy($source);
+        imagedestroy($target);
+
+        if ($encoded === false || !is_string($webpData) || $webpData === '') {
+            throw new RuntimeException("Product image cannot be re-encoded: {$imageName}");
+        }
+
+        return [$webpData, 'image/webp', pathinfo($imageName, PATHINFO_FILENAME) . '.webp'];
     }
 
     private function rollback(Transaction $transaction): void

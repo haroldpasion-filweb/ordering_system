@@ -20,6 +20,7 @@ depends on or feeds; the reason for each link, entry points, flow, tests and got
 | slug | summary | links |
 |---|---|---|
 | product-highlights | Shared specials and featured-drinks sections for home and the three role dashboards. | |
+| seed-data | Seed commands rebuild users, catalog, inventory and recipes with packet-safe images. | product-highlights, rest-api |
 
 ## cart
 | slug | summary | links |
