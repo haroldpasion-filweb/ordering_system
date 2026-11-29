@@ -110,8 +110,11 @@ default page size comes from the admin settings page size.
 | GET | `/api/favorites` | bearer, `favorite.index` | Paginated favorites with product details. |
 | POST | `/api/favorites` | bearer, `favorite.add` | Add `{product_id}`; idempotent. |
 | DELETE | `/api/favorites/{id}` | bearer, `favorite.remove` | Remove a favorite by product id. |
-| GET | `/api/reviews?product_id={id}` | bearer | Reviews, rating summary and completed orders eligible for review. |
+| GET | `/api/reviews?product_id={id}` | public | Reviews with customer and order number, rating summary; bearer adds eligible orders. |
 | POST | `/api/reviews` | bearer, `review.create` | Review a product from one completed order. |
+
+Products include `category_name` and `stock_label` for cards and detail screens. Guest review reads omit
+`eligible_orders`; sending a bearer token keeps the review form data for signed-in customers.
 
 Customers see only their own orders. Staff and admin tokens can read all orders; cancellation
 uses the same permission check as the web order queue. Order creation calls `OrderService::create`,

@@ -61,7 +61,7 @@ final class ProductController extends ApiController
     {
         $product = Product::find()
             ->where(['id' => $id, 'status' => Product::STATUS_ACTIVE])
-            ->with(['productIngredients.inventory'])
+            ->with(['categoryRecord', 'productIngredients.inventory'])
             ->one();
         if ($product === null) {
             $this->fail(404, 'not_found', 'Product not found.');
@@ -74,7 +74,7 @@ final class ProductController extends ApiController
     {
         $products = Product::find()
             ->where(['status' => Product::STATUS_ACTIVE, $flag => 1])
-            ->with(['productIngredients.inventory'])
+            ->with(['categoryRecord', 'productIngredients.inventory'])
             ->orderBy(['name' => SORT_ASC])
             ->limit(8)
             ->all();
@@ -113,6 +113,7 @@ final class ProductController extends ApiController
             'status',
         ]);
         $data['image_url'] = $product->getImageUrl();
+        $data['category_name'] = $product->categoryRecord?->name ?? 'Cafébara menu';
         $data['rating'] = $rating;
         $data['stock_status'] = $product->stockStatus();
         $data['stock_label'] = $product->stockLabel();

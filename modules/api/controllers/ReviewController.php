@@ -16,10 +16,12 @@ final class ReviewController extends ApiController
     public function behaviors(): array
     {
         $behaviors = parent::behaviors();
+        // Optional bearer auth keeps guest reads public while signed-in clients still get eligible orders.
+        $behaviors['authenticator']['optional'] = ['index'];
         $behaviors['access'] = [
             'class' => AccessControl::class,
             'rules' => [
-                ['actions' => ['index'], 'allow' => true, 'roles' => ['@']],
+                ['actions' => ['index'], 'allow' => true, 'roles' => ['?', '@']],
                 ['actions' => ['create'], 'allow' => true, 'roles' => ['review.create']],
             ],
         ];
@@ -46,11 +48,20 @@ final class ReviewController extends ApiController
 
         $productId = (int) $productId;
         $reviews = array_map(
-            static fn(ProductReview $review): array => $review->toArray(['id', 'rating', 'review', 'created_at']),
+            static fn(ProductReview $review): array => [
+                'id' => (int) $review->id,
+                'rating' => (int) $review->rating,
+                'review' => (string) $review->review,
+                'created_at' => (int) $review->created_at,
+                'customer_name' => $review->user?->full_name ?: $review->user?->username ?: 'Customer',
+                'order_number' => $review->order?->order_number ?? '—',
+            ],
             ReviewService::forProduct($productId),
         );
 
-        $eligible = ReviewService::eligibleOrders((int) Yii::$app->user->id, $productId);
+        $eligible = Yii::$app->user->isGuest
+            ? []
+            : ReviewService::eligibleOrders((int) Yii::$app->user->id, $productId);
 
         return $this->ok([
             'product_id' => $productId,

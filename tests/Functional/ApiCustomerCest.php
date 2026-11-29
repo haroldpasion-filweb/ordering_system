@@ -14,6 +14,7 @@ use app\models\Reward;
 use app\models\User;
 use app\services\FavoriteService;
 use app\services\NotificationService;
+use app\services\ReviewService;
 use app\tests\Support\FunctionalTester;
 use Yii;
 use yii\rbac\DbManager;
@@ -276,6 +277,35 @@ final class ApiCustomerCest
         $I->haveHttpHeader('Authorization', 'Bearer ' . $this->login($I, $this->other->username));
         $I->sendAjaxPostRequest('/index.php?r=api/review/create', $payload);
         $I->seeResponseCodeIs(400);
+    }
+
+    public function reviewsArePublicForGuests(FunctionalTester $I): void
+    {
+        $order = $this->completedOrder($I, $this->customer);
+        $text = 'Guest visible review ' . $this->suffix;
+        ReviewService::create(
+            (int) $this->customer->id,
+            (int) $this->product->id,
+            (int) $order->id,
+            4,
+            $text,
+        );
+
+        $I->sendAjaxGetRequest('/index.php?r=api/review/index&product_id=' . $this->product->id);
+        $I->seeResponseCodeIs(200);
+        $reviews = $this->json($I)['data'];
+        $I->assertSame($text, $reviews['reviews'][0]['review']);
+        $I->assertSame($this->customer->full_name, $reviews['reviews'][0]['customer_name']);
+        $I->assertSame($order->order_number, $reviews['reviews'][0]['order_number']);
+        $I->assertCount(0, $reviews['eligible_orders']);
+
+        $I->sendAjaxPostRequest('/index.php?r=api/review/create', [
+            'product_id' => $this->product->id,
+            'order_id' => $order->id,
+            'rating' => 5,
+            'review' => 'Guest cannot post ' . $this->suffix,
+        ]);
+        $I->seeResponseCodeIs(401);
     }
 
     private function addToCart(FunctionalTester $I, int $quantity): void

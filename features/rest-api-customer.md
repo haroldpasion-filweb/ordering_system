@@ -4,7 +4,7 @@ title: Customer Self-Service REST API
 kind: feature
 domain: customer
 status: active
-summary: Bearer APIs for account, cart, stats, loyalty, rewards, inbox, favorites and reviews.
+summary: Customer APIs for account, cart, stats, loyalty, rewards, inbox, favorites and reviews.
 aliases: []
 entry:
   - PATCH /api/profile
@@ -40,7 +40,7 @@ connections:
   - notification-navigation: notification list and single-row actions reuse Notification::visibleTo.
   - cart-quantity: cart writes reuse ShoppingCart add, update, remove and clear.
 hubs: []
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # Customer Self-Service REST API
@@ -83,7 +83,7 @@ to the token owner.
 | GET /api/favorites | `FavoriteController::actionIndex` | bearer, favorite.index | Paginated favorites with products. |
 | POST /api/favorites | `FavoriteController::actionAdd` | bearer, favorite.add | Adds `{product_id}`. |
 | DELETE /api/favorites/{id} | `FavoriteController::actionRemove` | bearer, favorite.remove | Removes one favorite by product id. |
-| GET /api/reviews?product_id={id} | `ReviewController::actionIndex` | bearer | Reviews, summary and eligible orders for the caller. |
+| GET /api/reviews?product_id={id} | `ReviewController::actionIndex` | public; bearer adds eligible orders | Reviews, summary, customer and order labels. |
 | POST /api/reviews | `ReviewController::actionCreate` | bearer, review.create | Calls `ReviewService::create`. |
 
 ## Chain
@@ -105,7 +105,7 @@ to the token owner.
 7. Loyalty reads call `LoyaltyService::summary` and scoped ledger queries; redeem calls `LoyaltyService::redeem`.
 8. Notification actions scope rows with `Notification::visibleTo` before count, read or delete.
 9. Favorite actions call `FavoriteService::add`/`remove` with the token user's id.
-10. Review reads add `ReviewService::eligibleOrders`; creation calls `ReviewService::create`.
+10. Review reads are public with optional bearer auth; signed-in calls add `ReviewService::eligibleOrders`, and creation calls `ReviewService::create`.
 11. `ApiController::runAction` converts exceptions into the shared JSON error envelope.
 
 ## Gotchas
@@ -115,16 +115,18 @@ to the token owner.
 - Staff lose favorite permissions; `favorite.*` failures return 403 as they do in the web UI.
 - Reward redemption creates a pending free order through `LoyaltyService`; it does not bypass stock and balance checks.
 - Review creation requires a completed order owned by the caller that contains the reviewed product.
+- Guests read reviews without `eligible_orders`; `customer_name` and `order_number` are display labels from joined relations.
 - Quantity 0 in `PATCH /api/cart/items/{id}` deletes the line; invalid quantities return 422.
 - Password change and deactivation revoke every bearer token; clients must sign in again.
 - Verb-specific routes need a generic URL rule for `OPTIONS`; `POST /notifications/{id}/read` had none, so mobile mark-read failed preflight until `api/notifications/<id>/read` was added.
 
 ## Tests
 
-`tests/Functional/ApiCustomerCest.php` creates users, products, inventory, rewards and notifications, then exercises each endpoint group, ownership and validation, including profile update, token revocation and deactivation. Run with `vendor/bin/codecept run Functional ApiCustomerCest --no-colors`.
+`tests/Functional/ApiCustomerCest.php` creates users, products, inventory, rewards and notifications, then exercises each endpoint group, ownership and validation, including guest review reads, profile update, token revocation and deactivation. Run with `vendor/bin/codecept run Functional ApiCustomerCest --no-colors`.
 
 ## Changelog
 
+- 2026-11-29 (feat, local): mobile guests could not match web review detail -> review read required a bearer token -> make index optional-auth with customer/order labels and bearer-only eligible orders. Test: ApiCustomerCest::reviewsArePublicForGuests
 - 2026-11-28 (fix, local): notification taps failed offline -> read route lacked an OPTIONS rule -> added generic preflight route. Test: curl OPTIONS /api/notifications/9/read
 - 2026-11-28 (feat, local): no account API -> settings were web-only -> added bearer profile, password and deactivation routes that revoke tokens. Test: ApiCustomerCest
 - 2026-11-28 (feat, local): mobile had no spend statistic or eligible-order list -> added customer summary and review eligibility to these JSON endpoints. Test: ApiCustomerCest

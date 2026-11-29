@@ -78,7 +78,9 @@ final class ApiCest
 
         $I->sendAjaxGetRequest('/index.php?r=api/product/view&id=' . $this->productId);
         $I->seeResponseCodeIs(200);
-        $I->assertSame('API product', substr($this->json($I)['data']['name'], 0, 11));
+        $view = $this->json($I)['data'];
+        $I->assertSame('API product', substr($view['name'], 0, 11));
+        $I->assertStringStartsWith('API ', $view['category_name']);
 
         $I->sendAjaxGetRequest('/index.php?r=api/category/index');
         $I->seeResponseCodeIs(200);
@@ -91,6 +93,7 @@ final class ApiCest
         $filtered = $this->json($I)['data'];
         $I->assertSame([$this->productId], array_column($filtered, 'id'));
         $I->assertSame('In Stock', $filtered[0]['stock_label']);
+        $I->assertSame(Category::findOne($product->category_id)->name, $filtered[0]['category_name']);
         $I->assertNull($filtered[0]['rating']);
 
         $I->sendAjaxGetRequest('/index.php?r=api/product/index&category_id=' . (int) $product->category_id);
