@@ -19,7 +19,7 @@ final class NotificationController extends ApiController
             'class' => AccessControl::class,
             'rules' => [
                 ['actions' => ['index', 'unread-count'], 'allow' => true, 'roles' => ['notification.index']],
-                ['actions' => ['read'], 'allow' => true, 'roles' => ['notification.read']],
+                ['actions' => ['read', 'read-all'], 'allow' => true, 'roles' => ['notification.read']],
                 ['actions' => ['delete'], 'allow' => true, 'roles' => ['notification.delete']],
             ],
         ];
@@ -33,6 +33,7 @@ final class NotificationController extends ApiController
             'index' => ['GET'],
             'unread-count' => ['GET'],
             'read' => ['POST'],
+            'read-all' => ['POST'],
             'delete' => ['DELETE'],
         ];
     }
@@ -82,6 +83,16 @@ final class NotificationController extends ApiController
         }
 
         return $this->ok($this->serializeNotification($notification));
+    }
+
+    public function actionReadAll(): array
+    {
+        $updated = Notification::updateAll(
+            ['read_at' => time()],
+            ['and', ['user_id' => Yii::$app->user->id], ['read_at' => null]],
+        );
+
+        return $this->ok(['updated' => $updated]);
     }
 
     public function actionDelete(int $id): array

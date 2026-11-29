@@ -91,7 +91,7 @@ default page size comes from the admin settings page size.
 | GET | `/api/products/{id}` | public | One active product. |
 | GET | `/api/categories` | public | Paginated active categories. |
 | POST | `/api/orders` | bearer, `cart.checkout` | Place an order from explicit items. |
-| GET | `/api/orders` | bearer, `order.view` | Paginated orders, newest first. |
+| GET | `/api/orders?page={n}&status={status}` | bearer, `order.view` | Paginated orders, newest first; optional order status or `active` group filter. |
 | GET | `/api/orders/{id}` | bearer, `order.view` | One order with items. |
 | POST | `/api/orders/{id}/cancel` | bearer, `order.cancel` | Cancel a cancellable order. |
 | GET | `/api/cart` | bearer, `cart.index` | Current cart lines, subtotals and count. |
@@ -103,8 +103,9 @@ default page size comes from the admin settings page size.
 | GET | `/api/loyalty/transactions` | bearer, `loyalty.view` | Paginated caller-owned loyalty ledger. |
 | GET | `/api/rewards` | bearer, `loyalty.view` | Active rewards mapped to active products. |
 | POST | `/api/rewards/{id}/redeem` | bearer, `loyalty.redeem` | Redeem points into a free pending order. |
-| GET | `/api/notifications` | bearer, `notification.index` | Paginated inbox with `q`, `read`, `category`, `sort`. |
+| GET | `/api/notifications` | bearer, `notification.index` | Paginated inbox with `q`, `read`, `category`, `status`, `sort`. |
 | GET | `/api/notifications/unread-count` | bearer, `notification.index` | Unread count for the caller. |
+| POST | `/api/notifications/read-all` | bearer, `notification.read` | Mark all caller-owned unread notifications read; returns `updated`. |
 | POST | `/api/notifications/{id}/read` | bearer, `notification.read` | Mark one visible notification read. |
 | DELETE | `/api/notifications/{id}` | bearer, `notification.delete` | Delete one visible notification. |
 | GET | `/api/favorites` | bearer, `favorite.index` | Paginated favorites with product details. |

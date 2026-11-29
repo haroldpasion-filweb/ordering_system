@@ -64,7 +64,7 @@ JS, View::POS_READY);
 <div class="kitchen-board">
     <header class="kitchen-board-header mb-4">
         <div>
-            <p class="kitchen-board-kicker mb-1">Staff operations</p>
+            <p class="kitchen-board-kicker mb-1">Order statuses</p>
             <h1 class="kitchen-board-title mb-0"><?= Html::encode($this->title) ?></h1>
         </div>
         <p class="kitchen-board-stats mb-0">

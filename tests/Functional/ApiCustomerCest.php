@@ -83,6 +83,24 @@ final class ApiCustomerCest
         $I->assertSame('validation_failed', $this->json($I)['error']['code']);
     }
 
+    public function orderListFiltersByStatus(FunctionalTester $I): void
+    {
+        $this->completedOrder($I, $this->customer);
+        $I->haveHttpHeader('Authorization', 'Bearer ' . $this->login($I, $this->customer->username));
+
+        $I->sendAjaxGetRequest('/index.php?r=api/order/index&status=completed');
+        $I->seeResponseCodeIs(200);
+        $I->assertCount(1, $this->json($I)['data']);
+
+        $I->sendAjaxGetRequest('/index.php?r=api/order/index&status=cancelled');
+        $I->seeResponseCodeIs(200);
+        $I->assertCount(0, $this->json($I)['data']);
+
+        $I->sendAjaxGetRequest('/index.php?r=api/order/index&status=active');
+        $I->seeResponseCodeIs(200);
+        $I->assertCount(0, $this->json($I)['data']);
+    }
+
     public function accountSelfServiceUpdatesProfileAndRevokesTokens(FunctionalTester $I): void
     {
         $I->haveHttpHeader('Authorization', 'Bearer ' . $this->login($I, $this->customer->username));
@@ -222,6 +240,37 @@ final class ApiCustomerCest
 
         $I->sendAjaxGetRequest('/index.php?r=api/notification/unread-count');
         $I->assertSame(0, $this->json($I)['data']['count']);
+    }
+
+    public function markAllReadOnlyTouchesOwnerNotifications(FunctionalTester $I): void
+    {
+        NotificationService::notifyUser(
+            (int) $this->customer->id,
+            'system_notice',
+            'Api first notice ' . $this->suffix,
+            '/notifications',
+            null,
+            Notification::CATEGORY_SYSTEM,
+        );
+        NotificationService::notifyUser(
+            (int) $this->customer->id,
+            'loyalty_earned',
+            'Api second notice ' . $this->suffix,
+            '/notifications',
+            null,
+            Notification::CATEGORY_LOYALTY,
+        );
+        $foreignNotification = $this->notification($I, $this->other, 'Api untouched notice ' . $this->suffix);
+
+        $I->haveHttpHeader('Authorization', 'Bearer ' . $this->login($I, $this->customer->username));
+        $I->sendAjaxPostRequest('/index.php?r=api/notification/read-all');
+        $I->seeResponseCodeIs(200);
+        $I->assertSame(2, $this->json($I)['data']['updated']);
+
+        $I->sendAjaxGetRequest('/index.php?r=api/notification/unread-count');
+        $I->assertSame(0, $this->json($I)['data']['count']);
+        $foreignNotification->refresh();
+        $I->assertNull($foreignNotification->read_at);
     }
 
     public function favoritesAreOwnerScopedAndStaffIsForbidden(FunctionalTester $I): void

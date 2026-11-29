@@ -17,7 +17,7 @@ config: [Navigation::REWARDS]
 connections: []
 hubs:
   - hub-theme: Progress panel uses bg-body-tertiary so its caption follows the active color mode.
-updated: 2026-11-27
+updated: 2026-11-29
 ---
 
 # Loyalty progress panel
@@ -52,7 +52,7 @@ http://localhost:8080/rewards
 2. The view derives tier from lifetime EARN only.
 3. The view computes `remaining` from the next threshold.
 4. The progress panel renders a theme-aware surface.
-5. The caption states how many more earned points are needed for the next tier.
+5. The intro states the floor-points rule plus the random 1-5 completion bonus; the caption states the remaining tier points.
 
 ## Gotchas
 
@@ -66,6 +66,7 @@ The focused test checks the view no longer uses `bg-light text-dark` and uses th
 
 ## Changelog
 
+- 2026-11-29 (docs, local): rewards copy promised only floor points -> service now adds a random bonus -> page explains the 1-5 bonus. Test: LoyaltyCest
 - 2026-11-27 (feat, local): reward cards used a generic gift icon -> view never read the mapped product image -> cards show the product photo with a cup fallback. Test: RewardRedemptionTest
-- 2026-11-27 (feat, local): reward cards hid the linked product and showed redeem to unauthorized users -> no product or permission guard -> cards show the menu treat and gate the button. Test: RewardRedemptionTest
+- 2026-11-27 (feat, local): cards hid linked product and showed redeem to unauthorized users -> no image/permission guard -> show menu treat and gate button. Test: RewardRedemptionTest
 - 2026-11-27 (fix, local): loyalty caption was pale on a white panel in dark mode -> hardcoded bg-light and text-dark -> panel now uses bg-body-tertiary. Test: ThemeContrastTest

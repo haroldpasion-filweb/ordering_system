@@ -15,6 +15,7 @@ entry:
   - GET /api/loyalty
   - GET /api/rewards
   - GET /api/notifications
+  - POST /api/notifications/read-all
   - GET /api/favorites
   - GET /api/reviews
 files:
@@ -40,7 +41,7 @@ connections:
   - notification-navigation: notification list and single-row actions reuse Notification::visibleTo.
   - cart-quantity: cart writes reuse ShoppingCart add, update, remove and clear.
 hubs: []
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Customer Self-Service REST API
@@ -78,6 +79,7 @@ to the token owner.
 | POST /api/rewards/{id}/redeem | `LoyaltyController::actionRedeem` | bearer, loyalty.redeem | Calls `LoyaltyService::redeem`. |
 | GET /api/notifications | `NotificationController::actionIndex` | bearer, notification.index | Paginated, owner-scoped inbox. |
 | GET /api/notifications/unread-count | `NotificationController::actionUnreadCount` | bearer, notification.index | Returns `{"count": int}`. |
+| POST /api/notifications/read-all | `NotificationController::actionReadAll` | bearer, notification.read | Marks caller-owned unread rows read; returns `{"updated": int}`. |
 | POST /api/notifications/{id}/read | `NotificationController::actionRead` | bearer, notification.read | Marks one visible notification read. |
 | DELETE /api/notifications/{id} | `NotificationController::actionDelete` | bearer, notification.delete | Deletes one visible notification. |
 | GET /api/favorites | `FavoriteController::actionIndex` | bearer, favorite.index | Paginated favorites with products. |
@@ -103,7 +105,7 @@ to the token owner.
 5. Cart actions call `ShoppingCart::add`, `update`, `remove` or `clear`, then return `summary()`.
 6. The customer summary scopes `Order` and `FavoriteService` reads to the token owner.
 7. Loyalty reads call `LoyaltyService::summary` and scoped ledger queries; redeem calls `LoyaltyService::redeem`.
-8. Notification actions scope rows with `Notification::visibleTo` before count, read or delete.
+8. Notification actions scope rows with `Notification::visibleTo` before count, single read or delete; read-all follows the web user-id rule.
 9. Favorite actions call `FavoriteService::add`/`remove` with the token user's id.
 10. Review reads are public with optional bearer auth; signed-in calls add `ReviewService::eligibleOrders`, and creation calls `ReviewService::create`.
 11. `ApiController::runAction` converts exceptions into the shared JSON error envelope.
@@ -111,7 +113,7 @@ to the token owner.
 ## Gotchas
 
 - The web checkout token is not accepted here; checkout remains `POST /api/orders`.
-- Staff/admin notification tokens can view all rows but only mark their own rows read-all; single-row actions still use `visibleTo`.
+- Staff/admin notification tokens can view all rows, but read-all only touches `user_id` rows like the web action; single-row actions still use `visibleTo`.
 - Staff lose favorite permissions; `favorite.*` failures return 403 as they do in the web UI.
 - Reward redemption creates a pending free order through `LoyaltyService`; it does not bypass stock and balance checks.
 - Review creation requires a completed order owned by the caller that contains the reviewed product.
@@ -122,11 +124,13 @@ to the token owner.
 
 ## Tests
 
-`tests/Functional/ApiCustomerCest.php` creates users, products, inventory, rewards and notifications, then exercises each endpoint group, ownership and validation, including guest review reads, profile update, token revocation and deactivation. Run with `vendor/bin/codecept run Functional ApiCustomerCest --no-colors`.
+`tests/Functional/ApiCustomerCest.php` creates users, products, inventory, rewards and notifications, then exercises each endpoint group, ownership and validation, including guest review reads, bulk read ownership, profile update, token revocation and deactivation. Run with `vendor/bin/codecept run Functional ApiCustomerCest --no-colors`.
 
 ## Changelog
 
-- 2026-11-29 (feat, local): mobile guests could not match web review detail -> review read required a bearer token -> make index optional-auth with customer/order labels and bearer-only eligible orders. Test: ApiCustomerCest::reviewsArePublicForGuests
+- 2026-11-30 (fix, local): order status chips could miss older orders -> REST had no status filter -> added `orderListFiltersByStatus` to ApiCustomerCest. Test: ApiCustomerCest
+- 2026-11-29 (feat, local): inbox lacked web bulk read -> no REST read-all route -> added caller-owned POST /notifications/read-all. Test: markAllReadOnlyTouchesOwnerNotifications
+- 2026-11-29 (feat, local): guests could not match web review detail -> read required a bearer token -> made index optional-auth with bearer-only eligibility. Test: reviewsArePublicForGuests
 - 2026-11-28 (fix, local): notification taps failed offline -> read route lacked an OPTIONS rule -> added generic preflight route. Test: curl OPTIONS /api/notifications/9/read
 - 2026-11-28 (feat, local): no account API -> settings were web-only -> added bearer profile, password and deactivation routes that revoke tokens. Test: ApiCustomerCest
 - 2026-11-28 (feat, local): mobile had no spend statistic or eligible-order list -> added customer summary and review eligibility to these JSON endpoints. Test: ApiCustomerCest

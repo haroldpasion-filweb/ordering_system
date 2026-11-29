@@ -47,7 +47,7 @@ $progress = max(0, min(100, $progress));
             </span>
             <h1 class="mt-2 mb-2 h3">Your rewards, <?= Html::encode(Yii::$app->user->identity?->full_name ?: Yii::$app->user->identity?->username ?: 'friend') ?>!</h1>
             <p class="mb-3">
-                Earn 1 point for every ₱100 spent on completed orders. Use your points for the treats below.
+                Earn 1 point for every ₱100 spent plus a random 1–5 point bonus on each completed order. Use your points for the treats below.
             </p>
             <div class="d-flex flex-wrap gap-2 align-items-center">
                 <?= $this->render('../shared/_loyalty_badge', ['tier' => $summary['tier']]) ?>

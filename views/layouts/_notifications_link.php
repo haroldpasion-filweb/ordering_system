@@ -81,7 +81,7 @@ JS, View::POS_READY);
             'aria-hidden' => 'true',
         ])
             . ' ' . Html::tag('span', Html::encode($unreadCount), [
-                'class' => 'badge bg-danger',
+                'class' => 'badge rounded-pill text-bg-primary',
                 'data-notification-count' => true,
                 'aria-live' => 'polite',
                 'hidden' => !$unreadCount,

@@ -2,13 +2,27 @@
 
 declare(strict_types=1);
 
+use app\models\Notification;
 use app\services\Navigation;
+use app\services\OrderAccessPolicy;
+use app\services\ShoppingCart;
 
 use yii\helpers\Html;
 
 $currentRoute = Yii::$app->controller->route;
 $can = static fn(string $permission): bool => Yii::$app->user->can($permission);
 $isCustomer = $can('customer.access') && !$can('staff.access') && !$can('admin.access');
+$sidebarCartCount = $can('cart.index') ? (int) (new ShoppingCart())->summary()['count'] : 0;
+$sidebarUnreadCount = 0;
+if ($can('notification.index')) {
+    $canViewAllNotifications = $can('order.view') && OrderAccessPolicy::canViewAllOrders(
+        $can('admin.access'),
+        $can('staff.access'),
+    );
+    $sidebarUnreadCount = (int) Notification::visibleTo(Yii::$app->user->id, $canViewAllNotifications)
+        ->andWhere(['read_at' => null])
+        ->count();
+}
 
 $hasDashboardAccess = $can('admin.access') || $can('staff.access') || $can('customer.access');
 $dashboardRoute = match (true) {
@@ -72,6 +86,15 @@ $navGroups = [
                 'visible' => $can('cart.index'),
                 'route' => Navigation::url(Navigation::CART_INDEX),
                 'active' => str_starts_with($currentRoute, 'cart/'),
+                'badge' => $sidebarCartCount,
+            ],
+            [
+                'label' => 'Notifications',
+                'icon' => 'bi-bell',
+                'visible' => $can('notification.index'),
+                'route' => Navigation::url(Navigation::NOTIFICATIONS),
+                'active' => str_starts_with($currentRoute, 'notification/'),
+                'badge' => $sidebarUnreadCount,
             ],
 
             [
@@ -224,11 +247,17 @@ $navGroups = [
                     }
                     ?>
                     <?php if (count($visibleItems) === 1) : ?>
-                        <?php $item = $visibleItems[0]; ?>
+                        <?php
+                        $item = $visibleItems[0];
+                        $badge = (int) ($item['badge'] ?? 0);
+                        $badgeMarkup = $badge > 0
+                            ? Html::tag('span', (string) $badge, ['class' => 'badge rounded-pill text-bg-primary ms-1 sidebar-nav-badge'])
+                            : '';
+                        ?>
                         <li class="nav-item">
                             <?= Html::a(
                                 '<i class="nav-icon bi ' . $item['icon'] . '"></i><p>'
-                                    . Html::encode($item['label']) . '</p>',
+                                    . Html::encode($item['label']) . $badgeMarkup . '</p>',
                                 $item['route'],
                                 ['class' => 'nav-link' . ($item['active'] ? ' active' : '')],
                             ) ?>
@@ -245,10 +274,16 @@ $navGroups = [
                             ) ?>
                             <ul class="nav nav-treeview">
                                 <?php foreach ($visibleItems as $item) : ?>
+                                    <?php
+                                    $badge = (int) ($item['badge'] ?? 0);
+                                    $badgeMarkup = $badge > 0
+                                        ? Html::tag('span', (string) $badge, ['class' => 'badge rounded-pill text-bg-primary ms-1 sidebar-nav-badge'])
+                                        : '';
+                                    ?>
                                     <li class="nav-item">
                                         <?= Html::a(
                                             '<i class="nav-icon bi ' . $item['icon'] . '"></i><p>'
-                                                . Html::encode($item['label']) . '</p>',
+                                                . Html::encode($item['label']) . $badgeMarkup . '</p>',
                                             $item['route'],
                                             ['class' => 'nav-link' . ($item['active'] ? ' active' : '')],
                                         ) ?>

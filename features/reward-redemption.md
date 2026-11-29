@@ -35,7 +35,7 @@ connections:
 hubs:
   - hub-navigation: redeem and order links use Navigation keys.
   - hub-role-navigation: staff gain the permission-gated Reward catalog link but keep no personal rewards shortcut.
-updated: 2026-11-27
+updated: 2026-11-29
 ---
 
 # Reward redemption
@@ -60,7 +60,7 @@ http://localhost:8080/rewards
 ## Chain
 
 - entry: the rewards view posts a CSRF-protected redeem form.
-- logic: `LoyaltyService::redeem` locks the user, checks balance, creates the order and writes the ledger row.
+- logic: `LoyaltyService::earnForCompletedOrder` adds floor points plus a random 1-5 bonus; `redeem` locks the user, checks balance, creates the order and writes the ledger row.
 - data: `reward.product_id` selects the item; `loyalty_point_transaction.order_id` links the deduction.
 - presentation: the reward card shows the mapped product photo and name; the notification links to the new order.
 - config: `Navigation::REWARD_REDEEM` and `Navigation::ORDER_VIEW` own the URLs.
@@ -78,7 +78,8 @@ http://localhost:8080/rewards
 
 ## Gotchas
 
-- Reward orders must stay zero-total; a priced order would earn points back on completion.
+- Reward orders must stay zero-total; a priced order would earn points back on completion, including the bonus.
+- A completed order earns bonus points even below ₱100; dedupe still allows one EARN row per order.
 - Inventory is validated and deducted when the reward order completes, like a normal order.
 - A reward with a disabled or missing product is not redeemable.
 - Existing redemption rows keep a null order id; only new redemptions are linked.
@@ -87,9 +88,10 @@ http://localhost:8080/rewards
 
 ## Tests
 
-The focused unit test checks the schema, service and form contract. The functional test redeems a reward and asserts the ledger row, pending order, zero total and notification link.
+The focused unit test checks the schema, service and form contract. The functional test asserts the floor-plus-bonus range, one EARN row per order, then redeems a reward and checks the pending order and notification link.
 
 ## Changelog
 
+- 2026-11-29 (feat, local): completed orders earned only floor points -> deterministic rule had no bonus -> added random 1-5 bonus with base/bonus ledger remarks. Test: LoyaltyCest
 - 2026-11-27 (feat, local): reward cards showed a gift icon; staff could not create rewards -> no image use or reward.create grant -> product photo and staff grants added. Test: RewardRedemptionTest
 - 2026-11-27 (feat, local): redemption only wrote a ledger row -> no product or queue link -> rewards now map to menu products and create free pending orders. Test: LoyaltyCest

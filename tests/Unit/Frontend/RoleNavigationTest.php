@@ -33,6 +33,9 @@ final class RoleNavigationTest extends Unit
         self::assertStringContainsString("\$can('user.assignRole')", $sidebar);
         self::assertStringContainsString("\$can('activityLog.index')", $sidebar);
         self::assertStringContainsString("\$can('settings.index')", $sidebar);
+        self::assertStringContainsString('$sidebarCartCount', $sidebar);
+        self::assertStringContainsString('$sidebarUnreadCount', $sidebar);
+        self::assertStringContainsString('sidebar-nav-badge', $sidebar);
     }
 
     public function testMobileSidebarToggleSitsBesideTheBrandNotTheThreeDotMenu(): void

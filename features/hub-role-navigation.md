@@ -12,7 +12,7 @@ files:
   - views/layouts/_sidebar.php
 tests:
   - tests/Unit/Frontend/RoleNavigationTest.php
-updated: 2026-11-27
+updated: 2026-11-29
 ---
 
 # Role-aware app navigation
@@ -30,6 +30,7 @@ The shared header and sidebar give customers and admins personal loyalty shortcu
 - `Loyalty overview` remains visible on `loyalty.transaction.index` for staff and admin.
 - Admin sections stay permission-gated; do not replace `$can(...)` checks with role-name hardcoding.
 - Staff see the permission-gated Reward catalog link but still no personal rewards shortcut.
+- Sidebar cart/unread counts render as Bootstrap primary pills only when above zero; Notifications is a permission-gated link.
 
 ## Example use
 
@@ -48,6 +49,7 @@ http://localhost:8080/staff/dashboard
 
 ## Changelog
 
+- 2026-11-29 (feat, local): sidebar hid cart and unread state -> links had no counts -> added permission-gated primary badges and a Notifications link. Test: RoleNavigationTest
 - 2026-11-27 (fix, local): mobile toggle sat right and profile overflowed -> shared right group and relative nested dropdown -> toggle sits beside brand. Test: RoleNavigationTest
 - 2026-11-27 (feat, local): staff had no reward management entry -> reward.index was admin-only -> staff now see the Reward catalog link via RBAC. Test: RoleNavigationTest
 - 2026-11-27 (fix, local): admin lost personal rewards dropdown -> staff.access guard excluded admin -> restored header and sidebar rewards for admin. Test: RoleNavigationTest

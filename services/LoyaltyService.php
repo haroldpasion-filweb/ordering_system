@@ -19,6 +19,8 @@ final class LoyaltyService
     public const TIER_BRONZE = 'bronze';
     public const TIER_SILVER = 'silver';
     public const TIER_GOLD = 'gold';
+    public const BONUS_MIN = 1;
+    public const BONUS_MAX = 5;
 
     public static function tierLabels(): array
     {
@@ -109,10 +111,9 @@ final class LoyaltyService
             return;
         }
 
-        $points = self::pointsForAmount((float) $order->total_amount);
-        if ($points <= 0) {
-            return;
-        }
+        $basePoints = self::pointsForAmount((float) $order->total_amount);
+        $bonus = self::bonusForCompletedOrder();
+        $points = $basePoints + $bonus;
 
         $beforeTier = self::tierFor(self::lifetimeEarned($userId));
         $transaction = new LoyaltyPointTransaction([
@@ -120,7 +121,7 @@ final class LoyaltyService
             'order_id' => (int) $order->id,
             'points' => $points,
             'transaction_type' => LoyaltyPointTransaction::TYPE_EARN,
-            'remarks' => sprintf('Order #%s completed', $order->order_number),
+            'remarks' => sprintf('Order #%s completed: %d base + %d bonus points', $order->order_number, $basePoints, $bonus),
         ]);
         if (!$transaction->save()) {
             throw new \RuntimeException('Loyalty points could not be recorded: ' . json_encode($transaction->errors));
@@ -129,7 +130,7 @@ final class LoyaltyService
         NotificationService::notifyUser(
             $userId,
             NotificationService::TYPE_LOYALTY_EARNED,
-            sprintf('You earned %d loyalty points from Order #%s.', $points, $order->order_number),
+            sprintf('You earned %d loyalty points from Order #%s, including a %d point bonus.', $points, $order->order_number, $bonus),
             '/loyalty/index',
             null,
             Notification::CATEGORY_LOYALTY,
@@ -243,6 +244,11 @@ final class LoyaltyService
     public static function pointsForAmount(float $amount): int
     {
         return (int) floor(max(0.0, $amount) / 100);
+    }
+
+    public static function bonusForCompletedOrder(): int
+    {
+        return random_int(self::BONUS_MIN, self::BONUS_MAX);
     }
 
     private static function lockUser(int $userId): void

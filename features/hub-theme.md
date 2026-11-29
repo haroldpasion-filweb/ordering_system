@@ -15,7 +15,7 @@ files:
   - views/report/_chart.php
 tests:
   - tests/Unit/Frontend/ThemeContrastTest.php
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # Cafébara light and dark theme
@@ -34,6 +34,7 @@ The theme hub defines how every screen follows `data-bs-theme`. Layouts, cards, 
 - Any literal brown in text or icon styling needs a dark override to a light sand token.
 - Background helper classes use `--bs-*-bg-rgb`; both hex and RGB tokens must follow the theme.
 - Late-loaded `site.css` wins over `cafebara-theme.css`; login surfaces must use Cafébara tokens there too.
+- Count badges use Bootstrap `text-bg-primary` with a compact pill rule in the themed sidebar.
 
 ## Example use
 
@@ -54,6 +55,7 @@ The theme hub defines how every screen follows `data-bs-theme`. Layouts, cards, 
 
 ## Changelog
 
+- 2026-11-29 (feat, local): new sidebar badges inherited nav text size -> no compact rule -> added `.sidebar-nav-badge` with primary pill styling. Test: RoleNavigationTest
 - 2026-11-28 (fix, local): page/login surfaces stayed stock white/gray -> RGB tokens missing and site.css forced gray-100 -> added themed tokens and surfaces. Test: ThemeContrastTest
 - 2026-11-27 (fix, local): valid checkboxes turned green -> Bootstrap is-valid overrode brown -> forced brown for valid boxes. Test: ProductEditorFlagsTest
 - 2026-11-27 (fix, local): mobile actions aligned left and menus stayed narrow -> flex-start and relative nesting -> actions align right. Test: RoleNavigationTest

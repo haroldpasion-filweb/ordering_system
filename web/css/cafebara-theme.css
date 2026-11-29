@@ -838,6 +838,12 @@ body {
     font-weight: 700;
 }
 
+.app-sidebar .sidebar-nav-badge {
+    font-size: .7rem;
+    line-height: 1;
+    vertical-align: middle;
+}
+
 /* Parent links follow their group state, not hover, so collapsing clears the tint at once. */
 .app-sidebar .sidebar-menu>.nav-item>.nav-link:hover,
 .app-sidebar .sidebar-menu>.nav-item>.nav-link:focus-visible {

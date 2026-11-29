@@ -46,7 +46,7 @@ final class LoyaltyCest
         }
     }
 
-    public function completedOrderEarnsFloorPointsOnce(FunctionalTester $I): void
+    public function completedOrderEarnsFloorPointsPlusBonusOnce(FunctionalTester $I): void
     {
         $user = $this->user($I, 'earn');
         $order = $this->order($I, $user, '1250');
@@ -54,23 +54,35 @@ final class LoyaltyCest
         LoyaltyService::earnForCompletedOrder($order);
         LoyaltyService::earnForCompletedOrder($order);
 
+        $earn = LoyaltyPointTransaction::find()
+            ->where(['user_id' => $user->id, 'order_id' => $order->id, 'transaction_type' => LoyaltyPointTransaction::TYPE_EARN])
+            ->one();
+        $I->assertNotNull($earn);
+        $points = (int) $earn->points;
+        $base = LoyaltyService::pointsForAmount(1250.0);
+        $I->assertGreaterThanOrEqual($base + LoyaltyService::BONUS_MIN, $points);
+        $I->assertLessThanOrEqual($base + LoyaltyService::BONUS_MAX, $points);
+        $I->assertStringContainsString('base +', (string) $earn->remarks);
+
         $summary = LoyaltyService::summary((int) $user->id);
-        $I->assertSame(12, $summary['current']);
-        $I->assertSame(12, $summary['lifetimeEarned']);
+        $I->assertSame($points, $summary['current']);
+        $I->assertSame($points, $summary['lifetimeEarned']);
         $I->assertSame(1, (int) LoyaltyPointTransaction::find()
             ->where(['user_id' => $user->id, 'order_id' => $order->id, 'transaction_type' => LoyaltyPointTransaction::TYPE_EARN])
             ->count());
     }
 
-    public function orderBelowOneHundredPesosEarnsNothing(FunctionalTester $I): void
+    public function orderBelowOneHundredPesosEarnsBonusOnly(FunctionalTester $I): void
     {
         $user = $this->user($I, 'small');
         $order = $this->order($I, $user, '99.99');
 
         LoyaltyService::earnForCompletedOrder($order);
 
-        $I->assertSame(0, LoyaltyService::balance((int) $user->id));
-        $I->assertSame(0, (int) LoyaltyPointTransaction::find()
+        $points = LoyaltyService::balance((int) $user->id);
+        $I->assertGreaterThanOrEqual(LoyaltyService::BONUS_MIN, $points);
+        $I->assertLessThanOrEqual(LoyaltyService::BONUS_MAX, $points);
+        $I->assertSame(1, (int) LoyaltyPointTransaction::find()
             ->where(['user_id' => $user->id, 'order_id' => $order->id])
             ->count());
     }
@@ -82,7 +94,10 @@ final class LoyaltyCest
 
         (new OrderStatusService())->process($order, (int) $user->id);
 
-        $I->assertSame(2, LoyaltyService::balance((int) $user->id));
+        $points = LoyaltyService::balance((int) $user->id);
+        $base = LoyaltyService::pointsForAmount(250.0);
+        $I->assertGreaterThanOrEqual($base + LoyaltyService::BONUS_MIN, $points);
+        $I->assertLessThanOrEqual($base + LoyaltyService::BONUS_MAX, $points);
         $I->assertSame(1, (int) LoyaltyPointTransaction::find()
             ->where(['user_id' => $user->id, 'order_id' => $order->id, 'transaction_type' => LoyaltyPointTransaction::TYPE_EARN])
             ->count());
@@ -93,17 +108,18 @@ final class LoyaltyCest
         $this->rewardProduct($I);
         $user = $this->user($I, 'redeem');
         LoyaltyService::earnForCompletedOrder($this->order($I, $user, '5000'));
+        $earned = LoyaltyService::balance((int) $user->id);
         $I->amLoggedInAs($user);
         $I->amOnRoute('loyalty/index');
         $I->see('Redeem your points', 'h2');
         $I->see('Your loyalty snapshot');
         $I->see('Menu treat:');
-        $I->seeElement('.navbar [aria-label*="My rewards: 50 points"]');
+        $I->seeElement('.navbar [aria-label*="My rewards: ' . $earned . ' points"]');
         $I->see('Lifetime earned', '.dropdown-menu');
         $I->see('Lifetime redeemed', '.dropdown-menu');
         $I->submitForm('form[action*="loyalty%2Fredeem"]', []);
 
-        $I->assertSame(0, LoyaltyService::balance((int) $user->id));
+        $I->assertSame($earned - 50, LoyaltyService::balance((int) $user->id));
         $I->assertSame(50, LoyaltyService::lifetimeRedeemed((int) $user->id));
         $redemption = LoyaltyPointTransaction::find()
             ->where(['user_id' => $user->id, 'transaction_type' => LoyaltyPointTransaction::TYPE_REDEEM])
@@ -127,7 +143,7 @@ final class LoyaltyCest
         $I->assertNotNull($notification);
         $I->assertStringContainsString('Free Coffee', (string) $notification->message);
         $I->assertStringContainsString('50 points were deducted', (string) $notification->message);
-        $I->assertStringContainsString('Remaining balance: 0 points', (string) $notification->message);
+        $I->assertStringContainsString('Remaining balance: ' . ($earned - 50) . ' points', (string) $notification->message);
         $I->assertStringContainsString($order->order_number, (string) $notification->message);
         $I->assertSame(Navigation::url(Navigation::ORDER_VIEW)[0], $notification->target_route);
         $I->assertSame((int) $order->id, (int) $notification->target_id);

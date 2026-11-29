@@ -43,7 +43,7 @@ connections:
   - rest-api-customer: sub-feature: customer self-service endpoints for cart, loyalty, rewards, notifications, favorites and reviews.
 hubs:
   - hub-navigation: API pretty routes live in Module::urlRules; Navigation owns only browser-facing patterns.
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # REST API
@@ -75,7 +75,7 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 | GET /api/products/{id} | `ProductController::actionView` | public JSON | One active product. |
 | GET /api/categories | `CategoryController::actionIndex` | public JSON | Active categories. |
 | POST /api/orders | `OrderController::actionCreate` | bearer, cart.checkout | Calls `OrderService::create` with validated items. |
-| GET /api/orders | `OrderController::actionIndex` | bearer, order.view | Owner-scoped unless staff/admin. |
+| GET /api/orders | `OrderController::actionIndex` | bearer, order.view | Owner-scoped; optional `status` (or `active` group) filter. |
 | GET /api/orders/{id} | `OrderController::actionView` | bearer, order.view | Owner-scoped unless staff/admin. |
 | POST /api/orders/{id}/cancel | `OrderController::actionCancel` | bearer, order.cancel | Calls `OrderStatusService::cancel`. |
 
@@ -97,24 +97,22 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 6. `ProductController` uses `ProductSearch::searchMenu` for the public catalog, `ReviewService::summaries` for card ratings and `Product::stockStatus` for availability; highlights reuse `ProductReportService::bestSellers`; every payload adds `category_name` with a `Cafébara menu` fallback.
 7. `OrderCreateForm::validateItems` rejects malformed items before any write.
 8. `OrderController::actionCreate` delegates to `OrderService::create`, which snapshots prices and computes the total.
-9. `OrderController::actionIndex` and `actionView` scope queries with `OrderAccessPolicy::scopeToOwner`.
+9. `OrderController::actionIndex` scopes with `OrderAccessPolicy::scopeToOwner`, applies `status` before pagination; `actionView` scopes the same way.
 10. `OrderController::actionCancel` delegates to `OrderStatusService::cancel` with the token user's permission flag.
 11. `ApiController::runAction` converts any exception into the same JSON error envelope with an appropriate HTTP status.
 
 ## Gotchas
 
-- Only the SHA-256 hash of a token is stored; the raw token is shown once on login and cannot be recovered.
+- Only token hashes are stored; raw token shows once. `findActive` rejects expired/revoked tokens; logout revokes the presented token.
 - API requests use a stateless user component (`enableSession = false`, `loginUrl = null`) that is restored after the request; browser cookies do not authenticate API calls.
 - Guests can read the catalog, but every order endpoint requires a bearer token even if the browser has a session.
 - Staff/admin tokens can read all orders; customers are scoped to `user_id` by `OrderAccessPolicy`.
-- `ApiToken::findActive` rejects expired and revoked tokens; logout revokes only the presented token.
 - `ApplicationSettings::pagination()` supplies the same page size for API and web lists; `ProductSearch::searchMenu($params, false)` keeps that list size.
 - Product image URLs carry `v=<updated_at>` so a replaced image is not served from the one-day browser cache.
 - `category_name` and `stock_label` are presentation fields; the menu, highlights and detail payloads share the same serializer.
 - Validation failures return 422 with field errors (registration reuses the web `RegisterForm` and `RegistrationService::register`); authentication failures return 401 and permission failures 403.
 - The checkout token from `ShoppingCart` is not an API credential and is never accepted as a bearer token.
-- Browser calls need an allowed `Origin`; `Cors` runs before `verbFilter` so OPTIONS preflights succeed, and only origins listed in `API_CORS_ORIGINS` get CORS headers.
-- A verb-specific rule alone does not match `OPTIONS`; generic fallback rules such as `api/notifications/<id>/read` keep preflight out of the 404 path.
+- Browser calls need an allowed `Origin`; `Cors` runs before `verbFilter`. Verb-specific rules miss `OPTIONS`, so generic fallbacks such as `api/notifications/<id>/read` keep preflight out of the 404 path.
 
 ## Tests
 
@@ -122,14 +120,13 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 
 ## Changelog
 
+- 2026-11-30 (fix, local): mobile order chips filtered only the first page -> REST ignored status -> apply `status`/`active` in `actionIndex` before pagination. Test: ApiCustomerCest
+- 2026-11-29 (feat, local): REST route table lacked bulk inbox read -> no POST /notifications/read-all -> added the action route and OPTIONS fallback. Test: ApiCustomerCest
 - 2026-11-29 (fix, local): special products could also appear featured -> flags were trusted on save -> Product::beforeSave clears is_featured when is_special. Test: ProductTest
-- 2026-11-29 (feat, local): mobile detail had no category label -> product payload omitted category name -> eager-load categoryRecord and add category_name to menu, highlights and detail. Test: ApiCest::catalogIsPublicAndPaginated
+- 2026-11-29 (feat, local): mobile detail had no category label -> payload omitted category -> eager-load categoryRecord and add category_name. Test: ApiCest::catalogIsPublicAndPaginated
 - 2026-11-28 (fix, local): notification preflight 404'd before Cors -> POST-only URL rule -> added generic read route for OPTIONS. Test: curl OPTIONS /api/notifications/9/read
 - 2026-11-28 (feat, local): account settings had no API -> profile, password and deactivation actions were web-only -> added bearer routes that reuse web forms and revoke tokens. Test: ApiCustomerCest
 - 2026-11-28 (feat, local): menu had no web filters, ratings or stock -> API returned only active rows -> reused ProductSearch and ReviewService. Test: ApiCest::catalogIsPublicAndPaginated
 - 2026-11-28 (fix, local): replaced product images stayed stale in the browser -> the image path had no version -> getImageUrl appends the product's updated_at. Test: curl /api/products
-- 2026-11-28 (feat, local): menu had no web-style highlights -> no public flags or sales endpoint -> added GET /api/products/highlights. Test: ApiCest::productHighlightsExposeFlagsAndCompletedOrderSales
+- 2026-11-28 (feat, local): menu lacked web highlights -> no public flags or sales endpoint -> added GET /api/products/highlights. Test: ApiCest::productHighlightsExposeFlagsAndCompletedOrderSales
 - 2026-11-28 (docs, local): API contract had no customer summary or review eligibility -> documented both endpoints in docs/API.md. Test: ApiCustomerCest
-- 2026-11-28 (fix, local): ionic serve login failed with a CORS error -> no Origin filter on API behaviors -> added restricted Cors filter and API_CORS_ORIGINS. Test: curl OPTIONS /api/login
-- 2026-11-28 (feat, local): mobile had no signup API -> signup rules lived in SiteController -> added /api/register via RegistrationService. Test: ApiCest::registerCreatesCustomerAndReturnsToken
-- 2026-11-27 (feat, local): customer JSON endpoints were missing -> no self-service API -> added child routes, docs and Postman folders. Test: ApiCustomerCest

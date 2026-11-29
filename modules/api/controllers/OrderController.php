@@ -43,8 +43,21 @@ final class OrderController extends ApiController
 
     public function actionIndex(): array
     {
+        $query = $this->orderQuery()->with('items');
+        $status = Yii::$app->request->getQueryParam('status');
+        if ($status === 'active') {
+            $query->andWhere(['status' => [
+                Order::STATUS_PENDING,
+                Order::STATUS_CONFIRMED,
+                Order::STATUS_PROCESSING,
+                Order::STATUS_READY_FOR_PICKUP,
+            ]]);
+        } elseif (is_string($status) && in_array($status, Order::statusValues(), true)) {
+            $query->andWhere(['status' => $status]);
+        }
+
         $provider = new ActiveDataProvider([
-            'query' => $this->orderQuery()->with('items')->orderBy(['created_at' => SORT_DESC, 'id' => SORT_DESC]),
+            'query' => $query->orderBy(['created_at' => SORT_DESC, 'id' => SORT_DESC]),
             'pagination' => ApplicationSettings::pagination(),
         ]);
 
