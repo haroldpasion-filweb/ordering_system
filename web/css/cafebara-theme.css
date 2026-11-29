@@ -6,6 +6,14 @@
     --cafebara-cream: #f8e6cb;
     --cafebara-dark: #301206;
     --cafebara-brown-rgb: 137, 67, 28;
+    --cafebara-body-bg: #fbf8f4;
+    --cafebara-body-bg-rgb: 251, 248, 244;
+    --cafebara-surface: #fffaf5;
+    --cafebara-surface-rgb: 255, 250, 245;
+    --cafebara-surface-raised: #f5ede6;
+    --cafebara-surface-raised-rgb: 245, 237, 230;
+    --cafebara-border: rgba(72, 39, 22, .14);
+    --cafebara-muted: #745f52;
 
     --bs-primary: var(--cafebara-brown);
     --bs-primary-rgb: var(--cafebara-brown-rgb);
@@ -15,14 +23,13 @@
     --bs-link-color: var(--cafebara-brown);
     --bs-link-hover-color: var(--cafebara-dark);
     --bs-focus-ring-color: rgba(var(--cafebara-brown-rgb), .25);
-    --cafebara-surface: #fffaf5;
-    --cafebara-surface-raised: #f5ede6;
-    --cafebara-border: rgba(72, 39, 22, .14);
-    --cafebara-muted: #745f52;
-    --bs-body-bg: #fbf8f4;
+    --bs-body-bg: var(--cafebara-body-bg);
+    --bs-body-bg-rgb: var(--cafebara-body-bg-rgb);
     --bs-body-color: #2f211a;
-    --bs-secondary-bg: #f5ede6;
-    --bs-tertiary-bg: #fffaf5;
+    --bs-secondary-bg: var(--cafebara-surface-raised);
+    --bs-secondary-bg-rgb: var(--cafebara-surface-raised-rgb);
+    --bs-tertiary-bg: var(--cafebara-surface);
+    --bs-tertiary-bg-rgb: var(--cafebara-surface-rgb);
     --bs-border-color: var(--cafebara-border);
     --bs-secondary-color: var(--cafebara-muted);
 }
@@ -38,15 +45,22 @@
 }
 
 [data-bs-theme="dark"] {
+    --cafebara-body-bg: #160d09;
+    --cafebara-body-bg-rgb: 22, 13, 9;
     --cafebara-surface: #21130d;
+    --cafebara-surface-rgb: 33, 19, 13;
     --cafebara-surface-raised: #2b1a12;
+    --cafebara-surface-raised-rgb: 43, 26, 18;
     --cafebara-border: rgba(248, 230, 203, .14);
     --cafebara-muted: #c9b8aa;
     --bs-primary-bg-subtle: rgba(248, 230, 203, .14);
-    --bs-body-bg: #160d09;
+    --bs-body-bg: var(--cafebara-body-bg);
+    --bs-body-bg-rgb: var(--cafebara-body-bg-rgb);
     --bs-body-color: #f8eee4;
-    --bs-secondary-bg: #21130d;
-    --bs-tertiary-bg: #2b1a12;
+    --bs-secondary-bg: var(--cafebara-surface);
+    --bs-secondary-bg-rgb: var(--cafebara-surface-rgb);
+    --bs-tertiary-bg: var(--cafebara-surface-raised);
+    --bs-tertiary-bg-rgb: var(--cafebara-surface-raised-rgb);
     --bs-border-color: var(--cafebara-border);
     --bs-secondary-color: var(--cafebara-muted);
 }
@@ -1043,6 +1057,7 @@ body {
 
 .cafebara-brand-name {
     font-size: 1.1rem;
+    font-family: monospace;
 }
 
 .cafebara-brand-caption {
@@ -1121,7 +1136,7 @@ body {
 .cafebara-theme-toggle:hover,
 .cafebara-theme-toggle:focus {
     border-color: var(--cafebara-brown);
-    background-color: #fff;
+    background-color: var(--bs-tertiary-bg);
     color: var(--cafebara-brown);
 }
 

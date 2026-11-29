@@ -59,7 +59,7 @@ $brand = Html::img(Yii::getAlias('@web/Cafebara_logo.png'), [
         <ul class="flex-row gap-1 ms-md-0 navbar-nav align-items-center ms-auto">
             <li class="d-md-none nav-item">
                 <?= Html::button(
-                    Html::tag('i', '', ['class' => 'bi bi-three-dots', 'aria-hidden' => 'true']),
+                    Html::tag('i', '', ['class' => 'bi bi-three-dots-vertical', 'aria-hidden' => 'true']),
                     [
                         'class' => 'btn btn-outline-primary cafebara-icon-btn',
                         'type' => 'button',

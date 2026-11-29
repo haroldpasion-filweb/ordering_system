@@ -194,7 +194,7 @@ $navGroups = [
             Html::img(Yii::getAlias('@web/Cafebara_logo.png'), [
                 'alt' => 'Cafébara',
                 'class' => 'cafebara-sidebar-logo',
-            ]) . '<span class="brand-text font-monospace">' . Html::encode(Yii::$app->name) . ' Home</span>',
+            ]) . '<span class="brand-text font-monospace">' . Html::encode(Yii::$app->name) . '</span>',
             Navigation::url(Navigation::HOME),
             ['class' => 'brand-link d-flex align-items-center gap-2', 'aria-label' => 'Cafébara home'],
         ) ?>
