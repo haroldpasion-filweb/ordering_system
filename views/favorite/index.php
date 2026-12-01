@@ -31,9 +31,9 @@ foreach ($dataProvider->getModels() as $favorite) {
     <div class="card admin-panel cafebara-empty-state">
         <div class="py-5 card-body text-center">
             <span class="cafebara-empty-icon" aria-hidden="true"><i class="bi bi-heart"></i></span>
-            <h2 class="h5 mt-3">No favorites yet.</h2>
+            <h2 class="mt-3 h5">No favorites yet.</h2>
             <p class="mb-3 text-body-secondary">Save your favorite drinks for quick ordering.</p>
-            <?= Html::a('Browse Menu', Navigation::url(Navigation::MENU), ['class' => 'btn btn-primary']) ?>
+            <?= Html::a('Browse Menu', Navigation::url(Navigation::PRODUCT_INDEX), ['class' => 'btn btn-primary']) ?>
         </div>
     </div>
 <?php else : ?>

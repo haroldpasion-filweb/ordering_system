@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use app\models\Favorite;
+use app\models\Inventory;
 use app\models\Notification;
+use app\models\Order;
 use app\services\Navigation;
 use app\services\OrderAccessPolicy;
 use app\services\ShoppingCart;
@@ -14,6 +17,9 @@ $can = static fn(string $permission): bool => Yii::$app->user->can($permission);
 $isCustomer = $can('customer.access') && !$can('staff.access') && !$can('admin.access');
 $sidebarCartCount = $can('cart.index') ? (int) (new ShoppingCart())->summary()['count'] : 0;
 $sidebarUnreadCount = 0;
+$sidebarOrderCount = 0;
+$sidebarFavoriteCount = 0;
+$sidebarLowStockCount = 0;
 if ($can('notification.index')) {
     $canViewAllNotifications = $can('order.view') && OrderAccessPolicy::canViewAllOrders(
         $can('admin.access'),
@@ -21,6 +27,25 @@ if ($can('notification.index')) {
     );
     $sidebarUnreadCount = (int) Notification::visibleTo(Yii::$app->user->id, $canViewAllNotifications)
         ->andWhere(['read_at' => null])
+        ->count();
+}
+if ($can('order.index')) {
+    $canViewAllOrders = OrderAccessPolicy::canViewAllOrders($can('admin.access'), $can('staff.access'));
+    $orderQuery = Order::find();
+    if (!$canViewAllOrders) {
+        $orderQuery->andWhere(['user_id' => (int) Yii::$app->user->id]);
+    }
+    $sidebarOrderCount = (int) $orderQuery
+        ->andWhere(['not in', 'status', [Order::STATUS_COMPLETED, Order::STATUS_CANCELLED]])
+        ->count();
+}
+if ($can('favorite.index')) {
+    $sidebarFavoriteCount = (int) Favorite::find()->where(['user_id' => (int) Yii::$app->user->id])->count();
+}
+if ($can('inventory.index') || $can('inventory.create')) {
+    $sidebarLowStockCount = (int) Inventory::find()
+        ->where(['status' => Inventory::STATUS_ACTIVE])
+        ->andWhere('current_stock < minimum_stock')
         ->count();
 }
 
@@ -52,6 +77,7 @@ $navGroups = [
                 'visible' => $can('favorite.index'),
                 'route' => Navigation::url(Navigation::FAVORITE_INDEX),
                 'active' => str_starts_with($currentRoute, 'favorite/'),
+                'badge' => $sidebarFavoriteCount,
             ],
             [
                 'label' => $isCustomer ? 'Browse categories' : 'Categories',
@@ -72,6 +98,7 @@ $navGroups = [
                 'visible' => $can('order.index'),
                 'route' => Navigation::url(Navigation::ORDER_INDEX),
                 'active' => str_starts_with($currentRoute, 'order/'),
+                'badge' => $sidebarOrderCount,
             ],
             [
                 'label' => $isCustomer ? 'Track your order' : 'Kitchen board',
@@ -103,6 +130,7 @@ $navGroups = [
                 'visible' => $can('inventory.index') || $can('inventory.create'),
                 'route' => $can('inventory.index') ? Navigation::url(Navigation::INVENTORY_INDEX) : Navigation::url(Navigation::INVENTORY_CREATE),
                 'active' => str_starts_with($currentRoute, 'inventory/'),
+                'badge' => $sidebarLowStockCount,
             ],
         ],
     ],
