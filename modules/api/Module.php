@@ -16,6 +16,7 @@ final class Module extends BaseModule
     public static function urlRules(): array
     {
         return [
+            'POST api/contact' => 'api/contact/create',
             'POST api/login' => 'api/auth/login',
             'POST api/register' => 'api/auth/register',
             'POST api/logout' => 'api/auth/logout',
@@ -76,6 +77,7 @@ final class Module extends BaseModule
             'api/favorites' => 'api/favorite/index',
             'api/favorites/<id:\d+>' => 'api/favorite/remove',
             'api/reviews' => 'api/review/index',
+            'api/contact' => 'api/contact/create',
         ];
     }
 }

@@ -17,13 +17,13 @@ $htmlIcon = <<<HTML
 HTML;
 $labelOptions = ['class' => 'form-label fw-semibold small'];
 ?>
-<div class="d-flex py-5 align-items-center justify-content-center site-registration">
+<div class="d-flex py-5 align-items-center justify-content-center site-login">
     <div class="card border-0 overflow-hidden login-split-card">
         <div class="row g-0">
 
             <!-- Brand panel -->
             <div class="col-md-5 d-none d-md-flex text-white login-brand-panel">
-                <div class="d-flex flex-column p-4 justify-content-between w-100">
+                <div class="d-flex flex-column p-4 p-lg-5 justify-content-between w-100">
                     <div>
                         <?= Html::img(
                             Yii::getAlias('@web/Cafebara_logo.png'),

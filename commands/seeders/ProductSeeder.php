@@ -170,8 +170,10 @@ class ProductSeeder
         ob_start();
         $encoded = imagewebp($target, null, self::IMAGE_QUALITY);
         $webpData = ob_get_clean();
-        imagedestroy($source);
-        imagedestroy($target);
+        if (PHP_VERSION_ID < 80000) {
+            imagedestroy($source);
+            imagedestroy($target);
+        }
 
         if ($encoded === false || !is_string($webpData) || $webpData === '') {
             throw new RuntimeException("Product image cannot be re-encoded: {$imageName}");
