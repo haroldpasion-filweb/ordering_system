@@ -21,6 +21,7 @@ final class Module extends BaseModule
             'POST api/logout' => 'api/auth/logout',
             'GET api/profile' => 'api/auth/profile',
             'PATCH api/profile' => 'api/auth/update-profile',
+            'POST api/profile' => 'api/auth/update-profile',
             'POST api/profile/change-password' => 'api/auth/change-password',
             'POST api/profile/deactivate' => 'api/auth/deactivate',
             'POST api/orders' => 'api/order/create',

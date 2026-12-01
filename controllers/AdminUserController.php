@@ -11,6 +11,7 @@ use app\models\Order;
 use app\models\User;
 use app\models\UserSearch;
 use app\services\AdminAccessRecovery;
+use app\services\UserImageService;
 use Yii;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
@@ -19,6 +20,7 @@ use yii\web\Controller;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
+use yii\web\UploadedFile;
 
 class AdminUserController extends Controller
 {
@@ -114,7 +116,9 @@ class AdminUserController extends Controller
         $auth = Yii::$app->authManager;
         $roles = $auth->getRoles();
 
-        if ($model->load($this->request->post()) && $model->validate()) {
+        if ($model->load($this->request->post())) {
+            $model->imageFile = UploadedFile::getInstance($model, 'imageFile');
+            if ($model->validate()) {
             $role = $auth->getRole($model->roleName);
             if ($role === null) {
                 $model->addError(
@@ -129,6 +133,7 @@ class AdminUserController extends Controller
                 $user->setPassword($model->password);
                 $user->generateAuthKey();
                 $user->status = User::STATUS_ACTIVE;
+                UserImageService::apply($user, $model->imageFile);
 
                 $transaction = Yii::$app->db->beginTransaction();
                 try {
@@ -153,6 +158,7 @@ class AdminUserController extends Controller
 
                 return $this->redirect($this->getUserReturnRoute());
             }
+            }
         }
 
         return $this->render('create', [
@@ -176,6 +182,7 @@ class AdminUserController extends Controller
         $user->scenario = User::SCENARIO_ADMIN_PROFILE_UPDATE;
 
         if ($user->load($this->request->post())) {
+            $user->imageFile = UploadedFile::getInstance($user, 'imageFile');
             if (
                 (string) $user->id === (string) Yii::$app->user->id
                 && (int) $user->status !== User::STATUS_ACTIVE
@@ -183,10 +190,18 @@ class AdminUserController extends Controller
                 throw new ForbiddenHttpException('You cannot block your own account.');
             }
 
-            if ($user->save()) {
-                Yii::$app->session->setFlash('success', "Account details for {$user->username} were updated.");
+            if ($user->validate()) {
+                UserImageService::apply($user, $user->imageFile);
+                $attributes = ['full_name', 'username', 'email', 'status', 'updated_at', 'updated_by'];
+                if ($user->imageFile !== null) {
+                    $attributes = array_merge($attributes, ['image_data', 'image_mime', 'image_name']);
+                }
 
-                return $this->redirect($this->getUserReturnRoute());
+                if ($user->save(false, $attributes)) {
+                    Yii::$app->session->setFlash('success', "Account details for {$user->username} were updated.");
+
+                    return $this->redirect($this->getUserReturnRoute());
+                }
             }
         }
 

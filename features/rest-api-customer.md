@@ -4,7 +4,7 @@ title: Customer Self-Service REST API
 kind: feature
 domain: customer
 status: active
-summary: Customer APIs for account, cart, stats, loyalty, rewards, inbox, favorites and reviews.
+summary: Customer APIs for account/profile image, cart, stats, loyalty, rewards, inbox, favorites and reviews.
 aliases: []
 entry:
   - PATCH /api/profile
@@ -31,9 +31,10 @@ files:
   - modules/api/controllers/NotificationController.php
   - modules/api/controllers/FavoriteController.php
   - modules/api/controllers/ReviewController.php
+  - services/UserImageService.php
 tests:
   - tests/Functional/ApiCustomerCest.php
-data: [api_tokens, shopping-cart, loyalty_point_transactions, notifications, favorites, product_reviews]
+data: [api_tokens, shopping-cart, loyalty_point_transactions, notifications, favorites, product_reviews, users.image_data]
 config: [ApplicationSettings::pagination]
 connections:
   - rest-api: parent: bearer auth, JSON envelope and shared /api routing.
@@ -41,16 +42,15 @@ connections:
   - notification-navigation: notification list and single-row actions reuse Notification::visibleTo.
   - cart-quantity: cart writes reuse ShoppingCart add, update, remove and clear.
 hubs: []
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # Customer Self-Service REST API
 
 ## Summary
 
-Authenticated clients manage their profile, password, account status, cart, loyalty, rewards, inbox,
-favorites and reviews through JSON endpoints. Every write reuses the web form or service and stays scoped
-to the token owner.
+Authenticated clients manage their profile/photo, password, account status, cart, loyalty, rewards, inbox,
+favorites and reviews through JSON endpoints. Profile updates accept optional multipart `imageFile` and return `image_url`. Every write reuses the web form or service and stays scoped to the token owner.
 
 ## Example use
 
@@ -64,7 +64,7 @@ to the token owner.
 
 | Entry | Handler (Symbol) | Kind / access | Note |
 |---|---|---|---|
-| PATCH /api/profile | `AuthController::actionUpdateProfile` | bearer | Updates name, username and email via `ProfileForm`. |
+| PATCH /api/profile | `AuthController::actionUpdateProfile` | bearer | Updates name, username, email and optional `imageFile` via `ProfileForm`; also accepts POST multipart. |
 | POST /api/profile/change-password | `AuthController::actionChangePassword` | bearer | Validates with `ChangePasswordForm`, then revokes all tokens. |
 | POST /api/profile/deactivate | `AuthController::actionDeactivate` | bearer | Disables the account and revokes all tokens. |
 | GET /api/cart | `CartController::actionIndex` | bearer, cart.index | Returns `ShoppingCart::summary`. |
@@ -100,7 +100,7 @@ to the token owner.
 
 1. `ApiController::init` installs the stateless bearer user and `HttpBearerAuth` resolves the token.
 2. `AccessControl` checks the endpoint's RBAC permission against the token identity; account settings require only `@`.
-3. Profile, password and deactivation actions reuse the website's form rules and save directly to the token owner.
+3. Profile, password and deactivation actions reuse the website's form rules; profile applies optional `UserImageService` image and saves to the token owner.
 4. Password change and deactivation call `ApiToken::revokeAllForUser`; logout still revokes one token.
 5. Cart actions call `ShoppingCart::add`, `update`, `remove` or `clear`, then return `summary()`.
 6. The customer summary scopes `Order` and `FavoriteService` reads to the token owner.
@@ -120,6 +120,7 @@ to the token owner.
 - Guests read reviews without `eligible_orders`; `customer_name` and `order_number` are display labels from joined relations.
 - Quantity 0 in `PATCH /api/cart/items/{id}` deletes the line; invalid quantities return 422.
 - Password change and deactivation revoke every bearer token; clients must sign in again.
+- Profile image upload is optional multipart `imageFile`; response includes `image_url`; PATCH and POST accepted for multipart clients.
 - Verb-specific routes need a generic URL rule for `OPTIONS`; `POST /notifications/{id}/read` had none, so mobile mark-read failed preflight until `api/notifications/<id>/read` was added.
 
 ## Tests
@@ -128,6 +129,7 @@ to the token owner.
 
 ## Changelog
 
+- 2026-12-01 (feat, local): profile API had no image field -> added optional multipart `imageFile`, `image_url` in profile payload, and POST/PATCH multipart support. Test: php -l AuthController
 - 2026-11-30 (fix, local): order status chips could miss older orders -> REST had no status filter -> added `orderListFiltersByStatus` to ApiCustomerCest. Test: ApiCustomerCest
 - 2026-11-29 (feat, local): inbox lacked web bulk read -> no REST read-all route -> added caller-owned POST /notifications/read-all. Test: markAllReadOnlyTouchesOwnerNotifications
 - 2026-11-29 (feat, local): guests could not match web review detail -> read required a bearer token -> made index optional-auth with bearer-only eligibility. Test: reviewsArePublicForGuests

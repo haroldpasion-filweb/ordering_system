@@ -34,7 +34,15 @@ $this->title = 'Edit user details';
                     Password and assigned role are managed separately and will not be changed here.
                 </p>
 
-                <?php $form = AdminActiveForm::begin(); ?>
+                <?php $form = AdminActiveForm::begin(['options' => ['enctype' => 'multipart/form-data']]); ?>
+
+                <?php if ($model->getImageUrl() !== null) : ?>
+                    <div class="mb-3">
+                        <?= Html::img($model->getImageUrl(), ['alt' => 'Profile photo', 'class' => 'rounded-circle object-fit-cover', 'width' => 72, 'height' => 72, 'loading' => 'lazy']) ?>
+                    </div>
+                <?php endif; ?>
+
+                <?= $form->field($model, 'imageFile')->fileInput(['accept' => 'image/png,image/jpeg,image/webp,image/gif,image/avif']) ?>
 
                 <?= $form->field($model, 'full_name')->textInput([
                     'maxlength' => true,

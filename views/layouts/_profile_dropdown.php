@@ -8,11 +8,15 @@ use yii\helpers\Html;
 /** @var string $class */
 
 $class = $class ?? 'btn btn-outline-primary';
-$username = Yii::$app->user->identity?->username ?? 'Account';
+$identity = Yii::$app->user->identity;
+$username = $identity?->username ?? 'Account';
+$imageUrl = $identity instanceof \app\models\User ? $identity->getImageUrl() : null;
 ?>
 <div class="dropdown">
     <?= Html::button(
-        Html::tag('i', '', ['class' => 'bi bi-person-circle', 'aria-hidden' => 'true'])
+        ($imageUrl !== null
+            ? Html::img($imageUrl, ['alt' => '', 'class' => 'rounded-circle object-fit-cover', 'width' => 24, 'height' => 24, 'loading' => 'lazy', 'aria-hidden' => 'true'])
+            : Html::tag('i', '', ['class' => 'bi bi-person-circle', 'aria-hidden' => 'true']))
             . Html::tag('span', Html::encode($username), ['class' => 'cafebara-btn-label d-none d-md-inline fw-bold']),
         [
             'class' => $class . ' dropdown-toggle cafebara-icon-btn',
@@ -26,8 +30,12 @@ $username = Yii::$app->user->identity?->username ?? 'Account';
     ) ?>
     <ul class="dropdown-menu dropdown-menu-end cafebara-account-menu cafebara-header-menu" data-bs-popper="static">
         <li>
-            <div class="d-flex gap-2 dropdown-header">
-                <span class="fs-6 text-primary align-items-center bi bi-person-circle" aria-hidden="true"></span>
+            <div class="d-flex gap-2 dropdown-header align-items-center">
+                <?php if ($imageUrl !== null) : ?>
+                    <?= Html::img($imageUrl, ['alt' => '', 'class' => 'rounded-circle object-fit-cover', 'width' => 32, 'height' => 32, 'loading' => 'lazy']) ?>
+                <?php else : ?>
+                    <span class="fs-6 text-primary align-items-center bi bi-person-circle" aria-hidden="true"></span>
+                <?php endif; ?>
                 <span class="text-truncate">
                     <span class="fw-bold text-primary"><?= Html::encode($username) ?></span>
                     <span class="d-block text-body-secondary small">Your account</span>

@@ -51,6 +51,14 @@ $this->title = 'My Profile';
 
             <div class="card-body">
                 <dl class="row mb-4">
+                    <dt class="col-sm-3">Photo</dt>
+                    <dd class="col-sm-9">
+                        <?php if ($user->getImageUrl() !== null) : ?>
+                            <?= Html::img($user->getImageUrl(), ['alt' => 'Profile photo', 'class' => 'rounded-circle object-fit-cover', 'width' => 72, 'height' => 72, 'loading' => 'lazy']) ?>
+                        <?php else : ?>
+                            <span class="text-body-secondary">No photo</span>
+                        <?php endif; ?>
+                    </dd>
 
                     <dt class="col-sm-3">Full Name</dt>
                     <dd class="col-sm-9"><?= Html::encode($user->full_name) ?></dd>
@@ -63,7 +71,9 @@ $this->title = 'My Profile';
 
                 </dl>
 
-                <?php $form = AdminActiveForm::begin(['id' => 'profile-form']); ?>
+                <?php $form = AdminActiveForm::begin(['id' => 'profile-form', 'options' => ['enctype' => 'multipart/form-data']]); ?>
+
+                <?= $form->field($model, 'imageFile')->fileInput(['accept' => 'image/png,image/jpeg,image/webp,image/gif,image/avif']) ?>
 
                 <?= $form->field($model, 'fullName')->textInput(['maxlength' => true]) ?>
 

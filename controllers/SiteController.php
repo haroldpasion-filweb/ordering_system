@@ -23,18 +23,21 @@ use app\services\ProductReportService;
 use app\services\RegistrationService;
 use app\services\ReviewService;
 use app\services\ShoppingCart;
+use app\services\UserImageService;
 use app\models\Category;
 use yii\data\ActiveDataProvider;
 use yii\web\Controller;
 use yii\web\ErrorAction;
 use yii\web\Response;
 use yii\web\ForbiddenHttpException;
+use yii\web\NotFoundHttpException;
 use yii\captcha\CaptchaAction;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
 use yii\base\Security;
 use yii\mail\MailerInterface;
 use yii\helpers\ArrayHelper;
+use yii\web\UploadedFile;
 
 class SiteController extends Controller
 {
@@ -203,8 +206,10 @@ class SiteController extends Controller
 
         $model = new RegisterForm();
 
-        if ($model->load($this->request->post()) && $model->validate()) {
-            $user = (new RegistrationService())->register($model);
+        if ($model->load($this->request->post())) {
+            $model->imageFile = UploadedFile::getInstance($model, 'imageFile');
+            if ($model->validate()) {
+                $user = (new RegistrationService())->register($model);
 
             if (!$user->hasErrors()) {
                 if (Yii::$app->user->login($user)) {
@@ -237,6 +242,7 @@ class SiteController extends Controller
                 'username',
                 'We could not create your account. Check the submitted details and try again.',
             );
+            }
         }
 
         return $this->render('registration', ['model' => $model]);
@@ -311,19 +317,28 @@ class SiteController extends Controller
             'email' => $user->email,
         ]);
 
-        if ($model->load($this->request->post()) && $model->validate()) {
-            $user->full_name = $model->fullName;
-            $user->username = $model->username;
-            $user->email = $model->email;
+        if ($model->load($this->request->post())) {
+            $model->imageFile = UploadedFile::getInstance($model, 'imageFile');
+            if ($model->validate()) {
+                $user->full_name = $model->fullName;
+                $user->username = $model->username;
+                $user->email = $model->email;
+                UserImageService::apply($user, $model->imageFile);
 
-            if ($user->save(false, ['full_name', 'username', 'email', 'updated_at', 'updated_by'])) {
-                Yii::$app->session->setFlash('success', 'Your profile was updated.');
+                $attributes = ['full_name', 'username', 'email', 'updated_at', 'updated_by'];
+                if ($model->imageFile !== null) {
+                    $attributes = array_merge($attributes, ['image_data', 'image_mime', 'image_name']);
+                }
 
-                return $this->redirect(['profile']);
+                if ($user->save(false, $attributes)) {
+                    Yii::$app->session->setFlash('success', 'Your profile was updated.');
+
+                    return $this->redirect(['profile']);
+                }
+
+                Yii::error("Could not update profile for user ID {$user->id}.", __METHOD__);
+                Yii::$app->session->setFlash('error', 'Your profile could not be updated.');
             }
-
-            Yii::error("Could not update profile for user ID {$user->id}.", __METHOD__);
-            Yii::$app->session->setFlash('error', 'Your profile could not be updated.');
         }
 
         return $this->render('user_profile', [
@@ -443,5 +458,25 @@ class SiteController extends Controller
     public function actionAbout(): string
     {
         return $this->render('about');
+    }
+
+    public function actionUserImage(int $id): Response
+    {
+        $user = User::find()->select(['id', 'image_data', 'image_mime', 'image_name', 'status'])->where(['id' => $id])->one();
+        if ($user === null || $user->image_data === null || (int) $user->status !== User::STATUS_ACTIVE) {
+            throw new NotFoundHttpException('User image not found.');
+        }
+
+        if (Yii::$app->user->isGuest) {
+            throw new ForbiddenHttpException('You are not allowed to view this image.');
+        }
+
+        Yii::$app->response->format = Response::FORMAT_RAW;
+        Yii::$app->response->headers->set('Content-Type', $user->image_mime ?: 'application/octet-stream');
+        Yii::$app->response->headers->set('Content-Disposition', 'inline');
+        Yii::$app->response->headers->set('Cache-Control', 'private, max-age=600');
+        Yii::$app->response->data = $user->image_data;
+
+        return Yii::$app->response;
     }
 }
