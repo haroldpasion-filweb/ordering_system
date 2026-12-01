@@ -82,6 +82,7 @@ default page size comes from the admin settings page size.
 | POST | `/api/register` | public | Register a customer with the website's rules and issue a bearer token. |
 | POST | `/api/logout` | bearer | Revoke the presented token. |
 | GET | `/api/profile` | bearer | Return id, username, email, full name and status. |
+| GET | `/api/profile/image` | bearer | Return the token owner's image bytes and MIME type, or 404 if absent. Send `Accept: application/json`; responses are private and not cached. |
 | PATCH | `/api/profile` | bearer | Update `fullName`, `username` and `email` using the website's `ProfileForm` rules. |
 | POST | `/api/profile/change-password` | bearer | Change password using `ChangePasswordForm`; revokes all bearer tokens for the user. |
 | POST | `/api/profile/deactivate` | bearer | Disable the account after password check; revokes all bearer tokens. |
@@ -108,7 +109,7 @@ default page size comes from the admin settings page size.
 | POST | `/api/notifications/read-all` | bearer, `notification.read` | Mark all caller-owned unread notifications read; returns `updated`. |
 | POST | `/api/notifications/{id}/read` | bearer, `notification.read` | Mark one visible notification read. |
 | DELETE | `/api/notifications/{id}` | bearer, `notification.delete` | Delete one visible notification. |
-| GET | `/api/favorites` | bearer, `favorite.index` | Paginated favorites with product details. |
+| GET | `/api/favorites` | bearer, `favorite.index` | Paginated favorites with product details, including `image_url`. |
 | POST | `/api/favorites` | bearer, `favorite.add` | Add `{product_id}`; idempotent. |
 | DELETE | `/api/favorites/{id}` | bearer, `favorite.remove` | Remove a favorite by product id. |
 | GET | `/api/reviews?product_id={id}` | public | Reviews with customer and order number, rating summary; bearer adds eligible orders. |

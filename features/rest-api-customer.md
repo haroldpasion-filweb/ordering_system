@@ -106,7 +106,7 @@ favorites and reviews through JSON endpoints. Profile updates accept optional mu
 6. The customer summary scopes `Order` and `FavoriteService` reads to the token owner.
 7. Loyalty reads call `LoyaltyService::summary` and scoped ledger queries; redeem calls `LoyaltyService::redeem`.
 8. Notification actions scope rows with `Notification::visibleTo` before count, single read or delete; read-all follows the web user-id rule.
-9. Favorite actions call `FavoriteService::add`/`remove` with the token user's id.
+9. Favorite actions call `FavoriteService::add`/`remove` with the token user's id; lists include each product's image URL.
 10. Review reads are public with optional bearer auth; signed-in calls add `ReviewService::eligibleOrders`, and creation calls `ReviewService::create`.
 11. `ApiController::runAction` converts exceptions into the shared JSON error envelope.
 
@@ -129,6 +129,7 @@ favorites and reviews through JSON endpoints. Profile updates accept optional mu
 
 ## Changelog
 
+- 2026-12-01 (fix, local): favorite images missing -> product payload omitted image_url -> include the product image URL. Test: ApiCustomerCest::favoritesAreOwnerScopedAndStaffIsForbidden
 - 2026-12-01 (feat, local): profile API had no image field -> added optional multipart `imageFile`, `image_url` in profile payload, and POST/PATCH multipart support. Test: php -l AuthController
 - 2026-11-30 (fix, local): order status chips could miss older orders -> REST had no status filter -> added `orderListFiltersByStatus` to ApiCustomerCest. Test: ApiCustomerCest
 - 2026-11-29 (feat, local): inbox lacked web bulk read -> no REST read-all route -> added caller-owned POST /notifications/read-all. Test: markAllReadOnlyTouchesOwnerNotifications

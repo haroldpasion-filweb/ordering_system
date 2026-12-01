@@ -275,6 +275,8 @@ final class ApiCustomerCest
 
     public function favoritesAreOwnerScopedAndStaffIsForbidden(FunctionalTester $I): void
     {
+        $this->product->image_data = 'test-product-image';
+        $I->assertTrue($this->product->save(false, ['image_data']));
         $I->haveHttpHeader('Authorization', 'Bearer ' . $this->login($I, $this->customer->username));
 
         $I->sendAjaxPostRequest('/index.php?r=api/favorite/add', ['product_id' => $this->product->id]);
@@ -284,6 +286,7 @@ final class ApiCustomerCest
         $I->sendAjaxGetRequest('/index.php?r=api/favorite/index');
         $I->seeResponseCodeIs(200);
         $I->assertSame((int) $this->product->id, $this->json($I)['data'][0]['product_id']);
+        $I->assertSame($this->product->getImageUrl(), $this->json($I)['data'][0]['product']['image_url']);
 
         $I->sendAjaxRequest('DELETE', '/index.php?r=api/favorite/remove&id=' . $this->product->id);
         $I->seeResponseCodeIs(200);

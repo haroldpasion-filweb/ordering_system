@@ -10,6 +10,7 @@ entry:
   - POST /api/login
   - POST /api/register
   - GET /api/products
+  - GET /api/profile/image
   - GET /api/products/highlights
   - POST /api/orders
 files:
@@ -109,7 +110,7 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 - API requests use a stateless user component (`enableSession = false`, `loginUrl = null`) that is restored after the request; browser cookies do not authenticate API calls.
 - Guests can read the catalog, but every order endpoint requires a bearer token even if the browser has a session.
 - Staff/admin tokens can read all orders; customers are scoped to `user_id` by `OrderAccessPolicy`.
-- Profile/register image upload is optional multipart `imageFile` (png/jpg/jpeg/webp/gif/avif, 3MB); `image_url` is served by `/site/user-image`.
+- Profile/register image upload is optional multipart `imageFile` (png/jpg/jpeg/webp/gif/avif, 3MB); browser `image_url` is session-protected; bearer clients fetch `/api/profile/image`.
 - `ApplicationSettings::pagination()` supplies the same page size for API and web lists; `ProductSearch::searchMenu($params, false)` keeps that list size.
 - Product/user image URLs carry `v=<updated_at>` so replaced images are not served from stale cache.
 - `category_name` and `stock_label` are presentation fields; the menu, highlights and detail payloads share the same serializer.
@@ -123,6 +124,7 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 
 ## Changelog
 
+- 2026-12-01 (fix, local): mobile photo failed -> browser image required a session -> add owner-only bearer image endpoint. Test: ApiCest::profileImageIsPrivateToTokenOwner
 - 2026-12-01 (feat, local): API had no profile image support -> register/profile payloads lacked image -> added optional multipart `imageFile`, `UserImageService`, `image_url`, and user image migration. Test: php -l AuthController/User
 - 2026-11-30 (fix, local): mobile order chips filtered only the first page -> REST ignored status -> apply `status`/`active` in `actionIndex` before pagination. Test: ApiCustomerCest
 - 2026-11-29 (feat, local): REST route table lacked bulk inbox read -> no POST /notifications/read-all -> added the action route and OPTIONS fallback. Test: ApiCustomerCest

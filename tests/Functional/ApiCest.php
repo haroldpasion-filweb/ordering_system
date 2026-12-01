@@ -67,6 +67,32 @@ final class ApiCest
         $I->seeResponseCodeIs(401);
     }
 
+    public function profileImageIsPrivateToTokenOwner(FunctionalTester $I): void
+    {
+        $I->sendAjaxGetRequest('/index.php?r=api/auth/profile-image');
+        $I->seeResponseCodeIs(401);
+
+        $token = $this->login($I, $this->customer->username);
+        $I->haveHttpHeader('Authorization', 'Bearer ' . $token);
+        $I->sendAjaxGetRequest('/index.php?r=api/auth/profile-image');
+        $I->seeResponseCodeIs(404);
+
+        $this->customer->image_data = 'test-image-bytes';
+        $this->customer->image_mime = 'image/png';
+        $I->assertTrue($this->customer->save(false, ['image_data', 'image_mime']));
+        $I->sendAjaxGetRequest('/index.php?r=api/auth/profile-image');
+        $I->seeResponseCodeIs(200);
+        $I->assertSame('image/png', Yii::$app->response->headers->get('Content-Type'));
+        $I->assertSame('private, no-store', Yii::$app->response->headers->get('Cache-Control'));
+        $I->assertSame('test-image-bytes', $I->grabPageSource());
+
+        $suffix = bin2hex(random_bytes(4));
+        $other = $this->createUser($I, 'api_photo_' . $suffix, $suffix, 'customer');
+        $I->haveHttpHeader('Authorization', 'Bearer ' . $this->login($I, $other->username));
+        $I->sendAjaxGetRequest('/index.php?r=api/auth/profile-image&id=' . $this->customer->id);
+        $I->seeResponseCodeIs(404);
+    }
+
     public function catalogIsPublicAndPaginated(FunctionalTester $I): void
     {
         $I->sendAjaxGetRequest('/index.php?r=api/product/index');
