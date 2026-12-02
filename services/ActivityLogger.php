@@ -27,9 +27,25 @@ final class ActivityLogger implements BootstrapInterface
         'gii/default/index',
         'notification/unread-count',
         'session/status',
+        'session/activity',
     ];
 
     private static bool $handling = false;
+    /** @var int|string|null Actor captured before API user restore; consumed by recordResponse. */
+    private static int|string|null $actorId = null;
+    /** @var array<string,bool> Explicit records written this request; suppresses duplicate generic rows. */
+    private static array $explicitKeys = [];
+
+    public static function clearRequestState(): void
+    {
+        self::$actorId = null;
+        self::$explicitKeys = [];
+    }
+
+    public static function setActorId(int|string|null $userId): void
+    {
+        self::$actorId = $userId;
+    }
 
     public function bootstrap($app): void
     {
@@ -40,6 +56,7 @@ final class ActivityLogger implements BootstrapInterface
         $route = null;
         $app->on(Application::EVENT_BEFORE_REQUEST, static function () use (&$route): void {
             $route = null;
+            self::clearRequestState();
             self::deleteExpiredLogs();
             self::deleteExpiredNotifications();
         });
@@ -80,10 +97,17 @@ final class ActivityLogger implements BootstrapInterface
         $source = self::source(Yii::$app);
         $method = strtoupper((string) $request->getMethod());
         $status = (int) $response->statusCode;
-        $userId = Yii::$app->user->isGuest ? null : Yii::$app->user->id;
-        $event = self::eventFor($resolvedRoute, $method, $response, $source);
+        $actorId = self::$actorId;
+        self::$actorId = null;
+        $userId = $actorId ?? (Yii::$app->user->isGuest ? null : Yii::$app->user->id);
+        $event = self::eventFor($resolvedRoute, $method, $response, $source, $userId);
 
         if ($event === null) {
+            return;
+        }
+        $key = self::explicitKey($resolvedRoute, $userId, $event);
+        if (isset(self::$explicitKeys[$key])) {
+            unset(self::$explicitKeys[$key]);
             return;
         }
 
@@ -110,7 +134,7 @@ final class ActivityLogger implements BootstrapInterface
         return false;
     }
 
-    private static function eventFor(string $route, string $method, Response $response, string $source): ?string
+    private static function eventFor(string $route, string $method, Response $response, string $source, int|string|null $userId = null): ?string
     {
         $method = strtoupper($method);
         $status = (int) $response->statusCode;
@@ -145,7 +169,8 @@ final class ActivityLogger implements BootstrapInterface
         }
 
         if ($method === 'GET') {
-            if ($response->format === Response::FORMAT_HTML && $source === 'web' && !Yii::$app->user->isGuest) {
+            $isGuest = $userId === null ? Yii::$app->user->isGuest : false;
+            if ($response->format === Response::FORMAT_HTML && $source === 'web' && !$isGuest) {
                 return ActivityLog::VISIT;
             }
             return null;
@@ -238,6 +263,7 @@ final class ActivityLogger implements BootstrapInterface
         if (self::$handling) {
             return;
         }
+        self::$explicitKeys[self::explicitKey($route, $userId, $event)] = true;
         self::$handling = true;
         try {
             Yii::$app->db->createCommand()->insert(ActivityLog::tableName(), [
@@ -253,5 +279,10 @@ final class ActivityLogger implements BootstrapInterface
         } finally {
             self::$handling = false;
         }
+    }
+
+    private static function explicitKey(?string $route, int|string|null $userId, string $event): string
+    {
+        return ($route ?? '') . '|' . ($userId ?? 'null') . '|' . $event;
     }
 }

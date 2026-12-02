@@ -38,6 +38,7 @@ final class Module extends BaseModule
             'api/profile/deactivate' => 'api/auth/deactivate',
             'api/products' => 'api/product/index',
             'GET api/products/highlights' => 'api/product/highlights',
+            'api/products/highlights' => 'api/product/highlights',
             'api/products/<id:\d+>' => 'api/product/view',
             'api/categories' => 'api/category/index',
             'api/orders/<id:\d+>/cancel' => 'api/order/cancel',

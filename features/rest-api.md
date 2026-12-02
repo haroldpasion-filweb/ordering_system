@@ -47,7 +47,7 @@ connections:
   - rest-api-customer: sub-feature: customer self-service endpoints for cart, loyalty, rewards, notifications, favorites and reviews.
 hubs:
   - hub-navigation: API pretty routes live in Module::urlRules; Navigation owns only browser-facing patterns.
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # REST API
@@ -126,6 +126,7 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 
 ## Changelog
 
+- 2026-12-02 (fix, local): menu page "cannot reach server" on phone -> `GET api/products/highlights` had no verb-less rule, so the OPTIONS preflight 404'd -> added `api/products/highlights`. Test: ApiCorsTest
 - 2026-12-02 (fix, local): app requests failed CORS preflight -> client header was not allowed -> allow X-Cafebara-Client. Test: ApiCorsTest
 - 2026-12-01 (fix, local): mobile photo failed -> browser image required a session -> add owner-only bearer image endpoint. Test: ApiCest::profileImageIsPrivateToTokenOwner
 - 2026-12-01 (feat, local): API had no profile image support -> register/profile payloads lacked image -> added optional multipart `imageFile`, `UserImageService`, `image_url`, and user image migration. Test: php -l AuthController/User

@@ -5,12 +5,24 @@ declare(strict_types=1);
 namespace app\tests\Unit\Controllers;
 
 use app\modules\api\controllers\ProductController;
+use app\modules\api\Module as ApiModule;
 use Codeception\Test\Unit;
 use yii\filters\Cors;
 use yii\web\Request;
 
 final class ApiCorsTest extends Unit
 {
+    public function testEveryVerbRestrictedRouteHasAVerbLessRuleSoPreflightIsNotA404(): void
+    {
+        $rules = ApiModule::urlRules();
+
+        foreach (array_keys($rules) as $pattern) {
+            if (preg_match('/^(GET|POST|PATCH|DELETE) (.+)$/', $pattern, $m)) {
+                self::assertArrayHasKey($m[2], $rules, "Missing verb-less rule for {$pattern}");
+            }
+        }
+    }
+
     public function testPreflightAllowsMobileClientHeaderWithoutAllowingArbitraryHeaders(): void
     {
         $controller = (new \ReflectionClass(ProductController::class))->newInstanceWithoutConstructor();

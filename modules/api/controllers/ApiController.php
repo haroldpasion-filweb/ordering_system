@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace app\modules\api\controllers;
 
+use app\models\ActivityLog;
 use app\modules\api\exceptions\ApiException;
+use app\services\ActivityLogger;
 use Yii;
 use yii\data\Pagination;
 use yii\filters\auth\HttpBearerAuth;
@@ -32,12 +34,16 @@ abstract class ApiController extends Controller
         // Bearer tokens are stateless: use an isolated user component and restore the browser one after the request.
         $previous = Yii::$app->getUser();
         $this->previousUser = $previous;
-        Yii::$app->set('user', new WebUser([
+        $tempUser = new WebUser([
             'identityClass' => $previous->identityClass,
             'enableSession' => false,
             'enableAutoLogin' => false,
             'loginUrl' => null,
-        ]));
+        ]);
+        $tempUser->on(WebUser::EVENT_AFTER_LOGIN, static function (\yii\web\UserEvent $event): void {
+            ActivityLogger::setActorId($event->identity?->getId());
+        });
+        Yii::$app->set('user', $tempUser);
     }
 
     public function behaviors(): array
@@ -72,6 +78,10 @@ abstract class ApiController extends Controller
             return $this->errorResponse($exception);
         } finally {
             if ($this->previousUser !== null) {
+                $actorId = Yii::$app->user->isGuest ? null : Yii::$app->user->id;
+                if ($actorId !== null) {
+                    ActivityLogger::setActorId($actorId);
+                }
                 Yii::$app->set('user', $this->previousUser);
                 $this->previousUser = null;
             }

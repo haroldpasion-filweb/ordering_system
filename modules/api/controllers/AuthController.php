@@ -11,6 +11,7 @@ use app\models\ProfileForm;
 use app\models\RegisterForm;
 use app\models\User;
 use app\modules\api\models\ApiToken;
+use app\services\ActivityLogger;
 use app\services\RegistrationService;
 use app\services\UserImageService;
 use Yii;
@@ -79,6 +80,7 @@ final class AuthController extends ApiController
             $this->fail(422, 'registration_failed', 'We could not create your account.', $user->getErrors());
         }
 
+        ActivityLogger::setActorId((int) $user->id);
         return $this->ok($this->tokenPayload($user));
     }
 
