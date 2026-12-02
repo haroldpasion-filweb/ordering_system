@@ -400,7 +400,9 @@ $auditName = static fn(?int $id): string => $id === null ? '—' : ($auditNames[
                             </div>
                             <?php if ($defaultRolePermissions !== []) : ?>
                                 <div class="d-flex flex-wrap gap-2 align-items-center">
-                                    <span class="text-body-secondary small">Apply defaults (save to confirm):</span>
+                                    <span class="text-body-secondary small">
+                                        Defaults replace this role's selections; admin grants all. Save to confirm:
+                                    </span>
                                     <?php foreach (array_keys($defaultRolePermissions) as $defaultName) : ?>
                                         <div class="mb-0 form-check form-check-inline">
                                             <input type="checkbox" class="form-check-input"

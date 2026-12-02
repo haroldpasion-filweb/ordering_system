@@ -54,7 +54,7 @@ http://localhost:8080/admin/roles
 1. The role editor loads every permission and built-in role from `authManager`.
 2. `permissionModuleLabels` groups the new loyalty, reward and report modules.
 3. `permissionDescriptions` explains each permission instead of showing its raw name.
-4. `RbacPermissionPolicy` supplies built-in presets and keeps dependent permissions in sync when an index checkbox changes.
+4. `RbacPermissionPolicy` supplies built-in presets and index dependencies; a preset replaces that role's selections, and admin selects every permission.
 5. Saving a role normalizes the selected permission names.
 6. `ReportController::requireLoyaltyReportAccess` blocks direct loyalty report access without `loyalty.report`.
 
@@ -69,10 +69,11 @@ http://localhost:8080/admin/roles
 
 ## Tests
 
-The focused test checks role-matrix labels and descriptions, policy behavior and the loyalty report guard. Live QA confirms the role editor has no uncategorized `other` group and role counts are unchanged.
+The focused test checks the full built-in role grants across modules, dependency normalization, role-matrix labels and the loyalty report guard.
 
 ## Changelog
 
+- 2026-12-02 (fix, local): defaults beyond cart were unverified -> partial preset tests -> check full role grants and clarify replacement. Test: RbacPermissionPolicyTest
 - 2026-12-02 (fix, local): defaults followed edited roles -> presets used current children -> use stable grants and explain shared customer access. Test: RbacPermissionPolicyTest
 - 2026-11-27 (feat, local): staff could not manage rewards -> reward.* permissions were admin-only -> granted staff index, view, create and update, not delete. Test: RewardRedemptionTest
 - 2026-11-27 (fix, local): recent permissions showed raw names under `other` -> matrix lacked metadata -> added labels, descriptions and a loyalty report guard. Test: RbacPermissionPolicyTest
