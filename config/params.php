@@ -12,7 +12,7 @@ $env = static function (string $name, string $default): string {
 
 $apiCorsOrigins = array_filter(array_map('trim', explode(',', $env(
     'API_CORS_ORIGINS',
-    'http://localhost:5173,http://localhost:8100,http://localhost,http://127.0.0.1:5173,http://127.0.0.1:8100,http://127.0.0.1',
+    'http://localhost:5173,http://127.0.0.1:5174,http://localhost:8100,http://localhost,http://127.0.0.1:5173,http://127.0.0.1:8100,http://127.0.0.1',
 ))));
 
 return [

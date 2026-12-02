@@ -19,14 +19,14 @@ connections:
   - report-filters: ReportController::actionLoyalty and actionExport enforce the loyalty.report permission defined here.
 hubs:
   - hub-role-navigation: sidebar entries stay gated by the permissions rendered in this matrix.
-updated: 2026-11-27
+updated: 2026-12-02
 ---
 
 # RBAC role matrix
 
 ## Summary
 
-The admin role editor groups and describes every available permission, including loyalty, rewards, reports and the order board. The loyalty report now checks its own permission at the controller, not only in the sidebar.
+The admin role editor groups and describes every available permission, including loyalty, rewards, reports and the order board. Built-in presets are independent of saved role customizations. Customer permissions apply to both web and mobile. The loyalty report checks its own permission at the controller.
 
 ## Example use
 
@@ -54,7 +54,7 @@ http://localhost:8080/admin/roles
 1. The role editor loads every permission and built-in role from `authManager`.
 2. `permissionModuleLabels` groups the new loyalty, reward and report modules.
 3. `permissionDescriptions` explains each permission instead of showing its raw name.
-4. `RbacPermissionPolicy` keeps dependent permissions in sync when an index checkbox changes.
+4. `RbacPermissionPolicy` supplies built-in presets and index dependencies; a preset replaces that role's selections, and admin selects every permission.
 5. Saving a role normalizes the selected permission names.
 6. `ReportController::requireLoyaltyReportAccess` blocks direct loyalty report access without `loyalty.report`.
 
@@ -63,13 +63,17 @@ http://localhost:8080/admin/roles
 - Admin already holds every permission; staff reward grants come from `m261127_130000_grant_staff_reward_permissions`.
 - `reports.view` opens the shared report pages but does not imply `loyalty.report`.
 - Permissions without an `.index` name rely on the module toggle, not `expandIndexPermission`.
+- Update the built-in preset catalog when migrations change the intended default role grants; presets only select existing permissions and require saving.
+- Mobile login is not restricted to the customer role; assigned permissions apply across clients.
 - Descriptions in the view can improve labels without a migration; RBAC descriptions in the database remain raw names.
 
 ## Tests
 
-The focused test checks role-matrix labels and descriptions, policy behavior and the loyalty report guard. Live QA confirms the role editor has no uncategorized `other` group and role counts are unchanged.
+The focused test checks the full built-in role grants across modules, dependency normalization, role-matrix labels and the loyalty report guard.
 
 ## Changelog
 
+- 2026-12-02 (fix, local): defaults beyond cart were unverified -> partial preset tests -> check full role grants and clarify replacement. Test: RbacPermissionPolicyTest
+- 2026-12-02 (fix, local): defaults followed edited roles -> presets used current children -> use stable grants and explain shared customer access. Test: RbacPermissionPolicyTest
 - 2026-11-27 (feat, local): staff could not manage rewards -> reward.* permissions were admin-only -> granted staff index, view, create and update, not delete. Test: RewardRedemptionTest
 - 2026-11-27 (fix, local): recent permissions showed raw names under `other` -> matrix lacked metadata -> added labels, descriptions and a loyalty report guard. Test: RbacPermissionPolicyTest

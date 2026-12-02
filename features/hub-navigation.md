@@ -13,7 +13,7 @@ files:
 tests:
   - tests/Unit/Services/NavigationTest.php
   - tests/Functional/NotificationCest.php
-updated: 2026-11-27
+updated: 2026-12-02
 ---
 
 # Centralized browser navigation
@@ -45,6 +45,7 @@ Navigation holds every browser-facing route key, its controller route ID and its
 
 ## Changelog
 
+- 2026-12-02 (feat, local): rewards badges lacked refresh endpoint -> add the permission-gated rewards/live route. Test: NavigationTest
 - 2026-11-27 (fix, local): stale notification fixture failed -> old selectors and retention cache -> assertions and cache reset updated. Test: NotificationCest
 - 2026-11-27 (feat, local): API routes needed JSON paths -> browser map cannot own them -> merged Module::urlRules into urlManager while Navigation still owns browser links. Test: NavigationTest
 - 2026-11-27 (fix, local): cart form and notification links reached dead or POST-only routes -> stale map entries and wrong constants -> corrected cart route, added GET view key and removed dead rules. Test: NavigationTest

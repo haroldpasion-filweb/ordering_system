@@ -12,9 +12,11 @@ use app\models\RegisterForm;
 use app\models\User;
 use app\modules\api\models\ApiToken;
 use app\services\RegistrationService;
+use app\services\UserImageService;
 use Yii;
 use yii\filters\AccessControl;
 use yii\web\Response;
+use yii\web\UploadedFile;
 
 final class AuthController extends ApiController
 {
@@ -27,7 +29,7 @@ final class AuthController extends ApiController
             'rules' => [
                 ['actions' => ['login', 'register'], 'allow' => true, 'roles' => ['?', '@']],
                 [
-                    'actions' => ['logout', 'profile', 'update-profile', 'change-password', 'deactivate'],
+                    'actions' => ['logout', 'profile', 'profile-image', 'update-profile', 'change-password', 'deactivate'],
                     'allow' => true,
                     'roles' => ['@'],
                 ],
@@ -44,7 +46,8 @@ final class AuthController extends ApiController
             'register' => ['POST'],
             'logout' => ['POST'],
             'profile' => ['GET'],
-            'update-profile' => ['PATCH'],
+            'profile-image' => ['GET'],
+            'update-profile' => ['PATCH', 'POST'],
             'change-password' => ['POST'],
             'deactivate' => ['POST'],
         ];
@@ -66,6 +69,7 @@ final class AuthController extends ApiController
     {
         $form = new RegisterForm();
         $form->load(Yii::$app->request->getBodyParams(), '');
+        $form->imageFile = UploadedFile::getInstanceByName('imageFile');
         if (!$form->validate()) {
             $this->fail(422, 'validation_failed', 'Please correct the errors below.', $form->getErrors());
         }
@@ -108,11 +112,36 @@ final class AuthController extends ApiController
         return $this->ok($this->profilePayload($this->currentUser()));
     }
 
+    public function actionProfileImage(): Response
+    {
+        $user = $this->currentUser();
+        if ($user->image_data === null || $user->image_data === '') {
+            $this->fail(404, 'not_found', 'Profile photo not found.');
+        }
+
+        $image = $user->image_data;
+        if (is_resource($image)) {
+            $image = stream_get_contents($image);
+            if ($image === false) {
+                throw new \RuntimeException('Unable to read profile image.');
+            }
+        }
+
+        $response = Yii::$app->response;
+        $response->format = Response::FORMAT_RAW;
+        $response->headers->set('Content-Type', $user->image_mime ?: 'application/octet-stream');
+        $response->headers->set('Cache-Control', 'private, no-store');
+        $response->data = $image;
+
+        return $response;
+    }
+
     public function actionUpdateProfile(): array
     {
         $user = $this->currentUser();
         $form = new ProfileForm();
         $form->load(Yii::$app->request->getBodyParams(), '');
+        $form->imageFile = UploadedFile::getInstanceByName('imageFile');
         if (!$form->validate()) {
             $this->fail(422, 'validation_failed', 'Please correct the errors below.', $form->getErrors());
         }
@@ -120,7 +149,13 @@ final class AuthController extends ApiController
         $user->full_name = $form->fullName;
         $user->username = $form->username;
         $user->email = $form->email;
-        if (!$user->save(false, ['full_name', 'username', 'email', 'updated_at', 'updated_by'])) {
+        UserImageService::apply($user, $form->imageFile);
+        $attributes = ['full_name', 'username', 'email', 'updated_at', 'updated_by'];
+        if ($form->imageFile !== null) {
+            $attributes = array_merge($attributes, ['image_data', 'image_mime', 'image_name']);
+        }
+
+        if (!$user->save(false, $attributes)) {
             Yii::error("Could not update profile for user ID {$user->id}.", __METHOD__);
             $this->fail(500, 'internal_error', 'Your profile could not be updated.');
         }
@@ -176,7 +211,7 @@ final class AuthController extends ApiController
     }
 
     /**
-     * @return array{id: int, username: string, email: string, full_name: string, status: int}
+     * @return array{id: int, username: string, email: string, full_name: string, status: int, image_url: string|null}
      */
     private function profilePayload(User $user): array
     {
@@ -186,6 +221,7 @@ final class AuthController extends ApiController
             'email' => $user->email,
             'full_name' => $user->full_name,
             'status' => (int) $user->status,
+            'image_url' => $user->getImageUrl(),
         ];
     }
 }

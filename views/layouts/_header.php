@@ -6,6 +6,7 @@ use app\services\Navigation;
 
 use app\services\LoyaltyService;
 use yii\helpers\Html;
+use yii\web\View;
 
 $canAccessDashboard = Yii::$app->user->can('admin.access')
     || Yii::$app->user->can('staff.access')
@@ -94,14 +95,28 @@ $brand = Html::img(Yii::getAlias('@web/Cafebara_logo.png'), [
                     </li>
                     <?php if ($showHeaderRewards): ?>
                         <?php $loyalty = LoyaltyService::summary((int) Yii::$app->user->id); ?>
+                        <?php
+                        $rewardCount = Yii::$app->user->can('loyalty.redeem')
+                            ? LoyaltyService::affordableRewardCount($loyalty['current'])
+                            : 0;
+                        $this->params['redeemableRewardCount'] = $rewardCount;
+                        $this->registerJsFile(Yii::getAlias('@web/js/rewards-live.js'), ['position' => View::POS_END]);
+                        ?>
                         <li class="nav-item dropdown">
                             <?= Html::button(
                                 Html::tag('i', '', ['class' => 'bi bi-gift', 'aria-hidden' => 'true'])
+                                    . Html::tag('span', (string) $rewardCount, [
+                                        'class' => 'badge rounded-pill text-bg-primary ms-1',
+                                        'data-reward-count' => '',
+                                        'hidden' => $rewardCount === 0,
+                                        'aria-label' => $rewardCount . ' rewards available to redeem',
+                                    ])
                                     . Html::tag('span', $this->render('../shared/_loyalty_badge', [
                                         'tier' => $loyalty['tier'],
-                                    ]), ['class' => 'd-none d-md-inline'])
+                                    ]), ['class' => 'd-none d-md-inline', 'data-reward-tier' => ''])
                                     . Html::tag('span', Yii::$app->formatter->asInteger($loyalty['current']) . ' pts', [
                                         'class' => 'cafebara-btn-label d-none d-md-inline',
+                                        'data-reward-points' => '',
                                     ]),
                                 [
                                     'class' => 'btn btn-outline-primary dropdown-toggle cafebara-icon-btn',
@@ -112,6 +127,7 @@ $brand = Html::img(Yii::getAlias('@web/Cafebara_logo.png'), [
                                     'aria-expanded' => 'false',
                                     'aria-label' => 'My rewards: ' . $loyalty['current']
                                         . ' points, ' . LoyaltyService::tierLabel($loyalty['tier']) . ' tier',
+                                    'data-rewards-live-url' => \yii\helpers\Url::to(Navigation::url(Navigation::REWARDS_LIVE)),
                                 ],
                             ) ?>
                             <ul class="dropdown-menu dropdown-menu-end cafebara-header-menu" data-bs-popper="static">
@@ -122,16 +138,16 @@ $brand = Html::img(Yii::getAlias('@web/Cafebara_logo.png'), [
                                 </li>
                                 <?php foreach (
                                     [
-                                        'Current points' => Yii::$app->formatter->asInteger($loyalty['current']) . ' pts',
-                                        'Lifetime earned' => Yii::$app->formatter->asInteger($loyalty['lifetimeEarned']) . ' pts',
-                                        'Lifetime redeemed' => Yii::$app->formatter->asInteger($loyalty['lifetimeRedeemed']) . ' pts',
-                                        'Tier' => LoyaltyService::tierLabel($loyalty['tier']),
-                                    ] as $label => $value
+                                        'current' => ['Current points', Yii::$app->formatter->asInteger($loyalty['current']) . ' pts'],
+                                        'lifetimeEarned' => ['Lifetime earned', Yii::$app->formatter->asInteger($loyalty['lifetimeEarned']) . ' pts'],
+                                        'lifetimeRedeemed' => ['Lifetime redeemed', Yii::$app->formatter->asInteger($loyalty['lifetimeRedeemed']) . ' pts'],
+                                        'tier_label' => ['Tier', LoyaltyService::tierLabel($loyalty['tier'])],
+                                    ] as $key => [$label, $value]
                                 ): ?>
                                     <li class="border-bottom border-primary-subtle">
                                         <span class="d-flex gap-3 dropdown-item-text justify-content-between small">
                                             <span class="text-body-secondary"><?= Html::encode($label) ?></span>
-                                            <span class="fw-semibold text-end"><?= Html::encode($value) ?></span>
+                                            <span class="fw-semibold text-end" data-reward-summary="<?= Html::encode($key) ?>"><?= Html::encode($value) ?></span>
                                         </span>
                                     </li>
                                 <?php endforeach; ?>

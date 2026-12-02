@@ -23,6 +23,9 @@ $this->render('_head');
 
 <body class="d-flex flex-column min-vh-100">
     <?php $this->beginBody() ?>
+    <div id="cafebara-splash" aria-hidden="true">
+        <img src="<?= Yii::getAlias('@web/Cafebara_logo.png') ?>" alt="" class="cafebara-splash-logo">
+    </div>
 
     <?= $this->render('_public_header') ?>
 
@@ -42,6 +45,18 @@ $this->render('_head');
 
     <?= ConfirmModal::widget() ?>
     <?= $this->render('_session_monitor') ?>
+    <script>
+    (function () {
+      var splash = document.getElementById('cafebara-splash');
+      if (!splash) return;
+      window.addEventListener('load', function () {
+        setTimeout(function () {
+          splash.classList.add('is-hidden');
+          setTimeout(function () { splash.remove(); }, 400);
+        }, 450);
+      });
+    })();
+    </script>
 
     <?php $this->endBody() ?>
 </body>

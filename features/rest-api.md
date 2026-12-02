@@ -4,12 +4,13 @@ title: REST API
 kind: feature
 domain: orders
 status: active
-summary: Bearer-token REST API for login, catalog browsing and customer orders.
+summary: Bearer-token REST API for login/register/profile image, catalog browsing and customer orders.
 aliases: []
 entry:
   - POST /api/login
   - POST /api/register
   - GET /api/products
+  - GET /api/profile/image
   - GET /api/products/highlights
   - POST /api/orders
 files:
@@ -28,7 +29,9 @@ files:
   - models/User.php
   - services/RegistrationService.php
   - services/ReviewService.php
+  - services/UserImageService.php
   - migrations/m261127_140000_create_api_tokens.php
+  - migrations/m261201_000000_add_user_profile_image_columns.php
   - config/params.php
   - config/web.php
   - config/test.php
@@ -37,26 +40,26 @@ files:
 tests:
   - tests/Functional/ApiCest.php
   - tests/Unit/Models/UserTest.php
-data: [api_tokens]
+data: [api_tokens, users.image_data]
 config: [ApplicationSettings::pagination, API_CORS_ORIGINS]
 connections:
   - rest-api-customer: sub-feature: customer self-service endpoints for cart, loyalty, rewards, notifications, favorites and reviews.
 hubs:
   - hub-navigation: API pretty routes live in Module::urlRules; Navigation owns only browser-facing patterns.
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 
 # REST API
 
 ## Summary
 
-External clients authenticate with a revocable bearer token and use JSON endpoints to browse the catalog and place, list, view and cancel orders. Orders go through the same services as web checkout and are scoped to the token owner unless an admin or staff token is used.
+External clients authenticate with a revocable bearer token and use JSON endpoints to browse the catalog and place, list, view and cancel orders. Register/profile accept optional multipart `imageFile`; profile payloads include `image_url`. Orders go through the same services as web checkout and are scoped to the token owner unless an admin or staff token is used.
 
 ## Example use
 
 `curl -X POST http://localhost:8080/api/login -H 'Content-Type: application/json' -d '{"username":"customer","password":"<password>"}'`
 
-`curl -X POST http://localhost:8080/api/register -H 'Content-Type: application/json' -d '<RegisterForm fields>'`
+`curl -X POST http://localhost:8080/api/register -F username=... -F email=... -F fullName=... -F password=... -F passwordConfirm=... -F imageFile=@photo.jpg`
 
 `curl http://localhost:8080/api/products -H 'Authorization: Bearer <token>'`
 
@@ -67,9 +70,9 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 | Entry | Handler (Symbol) | Kind / access | Note |
 |---|---|---|---|
 | POST /api/login | `AuthController::actionLogin` | public JSON | Issues a bearer token; reuses `LoginForm` validation. |
-| POST /api/register | `AuthController::actionRegister` | public JSON | Reuses web signup rules; creates a customer and issues a token. |
+| POST /api/register | `AuthController::actionRegister` | public JSON/multipart | Reuses web signup rules; optional `imageFile`; creates customer and issues token. |
 | POST /api/logout | `AuthController::actionLogout` | bearer | Revokes the presented token. |
-| GET /api/profile | `AuthController::actionProfile` | bearer | Returns non-sensitive profile fields. |
+| GET /api/profile | `AuthController::actionProfile` | bearer | Returns profile fields including `image_url`. |
 | GET /api/products | `ProductController::actionIndex` | public JSON | Paginated active products with `q`, `category_id`, `page`, rating and stock fields. |
 | GET /api/products/highlights | `ProductController::actionHighlights` | public JSON | Specials, featured products and top five best sellers. |
 | GET /api/products/{id} | `ProductController::actionView` | public JSON | One active product. |
@@ -90,8 +93,8 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 ## Flow
 
 1. A client posts credentials to `/api/login`; `LoginForm::validate` applies the existing password and lockout checks.
-2. A client posts signup fields to `/api/register`; `RegisterForm::validate` applies the website's username, email and password rules.
-3. `RegistrationService::register` creates an active user, credits its audit columns to itself and assigns `customer` in one transaction; `actionRegister` issues the same token payload as login.
+2. A client posts signup fields to `/api/register` (JSON or multipart); `RegisterForm` validates fields and optional `imageFile`.
+3. `RegistrationService::register` creates an active user, applies `UserImageService` image when present, credits audit columns to itself and assigns `customer`; `actionRegister` issues token payload.
 4. `HttpBearerAuth` calls `User::findIdentityByAccessToken`, which resolves the token hash through `ApiToken::findActive`.
 5. `AccessControl` checks the endpoint's RBAC permission against the token identity.
 6. `ProductController` uses `ProductSearch::searchMenu` for the public catalog, `ReviewService::summaries` for card ratings and `Product::stockStatus` for availability; highlights reuse `ProductReportService::bestSellers`; every payload adds `category_name` with a `Cafébara menu` fallback.
@@ -107,8 +110,9 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 - API requests use a stateless user component (`enableSession = false`, `loginUrl = null`) that is restored after the request; browser cookies do not authenticate API calls.
 - Guests can read the catalog, but every order endpoint requires a bearer token even if the browser has a session.
 - Staff/admin tokens can read all orders; customers are scoped to `user_id` by `OrderAccessPolicy`.
+- Profile/register image upload is optional multipart `imageFile` (png/jpg/jpeg/webp/gif/avif, 3MB); browser `image_url` is session-protected; bearer clients fetch `/api/profile/image`.
 - `ApplicationSettings::pagination()` supplies the same page size for API and web lists; `ProductSearch::searchMenu($params, false)` keeps that list size.
-- Product image URLs carry `v=<updated_at>` so a replaced image is not served from the one-day browser cache.
+- Product/user image URLs carry `v=<updated_at>` so replaced images are not served from stale cache.
 - `category_name` and `stock_label` are presentation fields; the menu, highlights and detail payloads share the same serializer.
 - Validation failures return 422 with field errors (registration reuses the web `RegisterForm` and `RegistrationService::register`); authentication failures return 401 and permission failures 403.
 - The checkout token from `ShoppingCart` is not an API credential and is never accepted as a bearer token.
@@ -120,6 +124,8 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 
 ## Changelog
 
+- 2026-12-01 (fix, local): mobile photo failed -> browser image required a session -> add owner-only bearer image endpoint. Test: ApiCest::profileImageIsPrivateToTokenOwner
+- 2026-12-01 (feat, local): API had no profile image support -> register/profile payloads lacked image -> added optional multipart `imageFile`, `UserImageService`, `image_url`, and user image migration. Test: php -l AuthController/User
 - 2026-11-30 (fix, local): mobile order chips filtered only the first page -> REST ignored status -> apply `status`/`active` in `actionIndex` before pagination. Test: ApiCustomerCest
 - 2026-11-29 (feat, local): REST route table lacked bulk inbox read -> no POST /notifications/read-all -> added the action route and OPTIONS fallback. Test: ApiCustomerCest
 - 2026-11-29 (fix, local): special products could also appear featured -> flags were trusted on save -> Product::beforeSave clears is_featured when is_special. Test: ProductTest

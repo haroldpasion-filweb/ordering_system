@@ -80,7 +80,8 @@ final class CartController extends ApiController
     {
         $lines = array_map(
             static fn(array $line): array => [
-                'product' => $line['product']->toArray(['id', 'name', 'price']),
+                'product' => $line['product']->toArray(['id', 'name', 'price'])
+                    + ['image_url' => $line['product']->getImageUrl()],
                 'quantity' => $line['quantity'],
                 'subtotal' => $line['subtotal'],
             ],

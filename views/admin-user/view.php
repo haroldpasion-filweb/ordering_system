@@ -44,6 +44,13 @@ $statusLabels = [
         <?= DetailView::widget([
             'model' => $model,
             'attributes' => [
+                [
+                    'label' => 'Photo',
+                    'format' => 'raw',
+                    'value' => $model->getImageUrl() !== null
+                        ? Html::img($model->getImageUrl(), ['alt' => 'Profile photo', 'class' => 'rounded-circle object-fit-cover', 'width' => 72, 'height' => 72, 'loading' => 'lazy'])
+                        : '<span class="text-body-secondary">No photo</span>',
+                ],
                 'username',
                 'email',
                 ['attribute' => 'status', 'value' => $statusLabels[(int) $model->status] ?? 'Unknown'],

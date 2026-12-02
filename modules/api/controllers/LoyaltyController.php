@@ -6,7 +6,6 @@ namespace app\modules\api\controllers;
 
 use app\models\ApplicationSettings;
 use app\models\LoyaltyPointTransaction;
-use app\models\Product;
 use app\models\Reward;
 use app\services\LoyaltyService;
 use Yii;
@@ -43,6 +42,9 @@ final class LoyaltyController extends ApiController
     {
         $summary = LoyaltyService::summary((int) Yii::$app->user->id);
         $summary['tier_label'] = LoyaltyService::tierLabel((string) $summary['tier']);
+        $summary['redeemable_rewards'] = Yii::$app->user->can('loyalty.redeem')
+            ? LoyaltyService::affordableRewardCount($summary['current'])
+            : 0;
 
         return $this->ok(['summary' => $summary]);
     }
@@ -67,13 +69,18 @@ final class LoyaltyController extends ApiController
     public function actionRewards(): array
     {
         $provider = new ActiveDataProvider([
-            'query' => $this->rewardQuery(),
+            'query' => Reward::availableQuery()
+                ->with('product')
+                ->orderBy(['reward.point_cost' => SORT_ASC, 'reward.name' => SORT_ASC]),
             'pagination' => ApplicationSettings::pagination(),
         ]);
 
         $rewards = array_map(
             static fn(Reward $reward): array => $reward->toArray(['id', 'name', 'description', 'point_cost', 'product_id'])
-                + ['product_name' => $reward->product?->name],
+                + [
+                    'product_name' => $reward->product?->name,
+                    'product_image_url' => $reward->product?->getImageUrl(),
+                ],
             $provider->getModels(),
         );
 
@@ -92,15 +99,6 @@ final class LoyaltyController extends ApiController
         $data['order_number'] = $transaction->order?->order_number;
 
         return $this->ok($data, [], 201);
-    }
-
-    private function rewardQuery(): \yii\db\ActiveQuery
-    {
-        return Reward::find()
-            ->innerJoin(['p' => '{{%products}}'], 'p.id = reward.product_id')
-            ->where(['reward.status' => Reward::STATUS_ACTIVE])
-            ->andWhere(['p.status' => Product::STATUS_ACTIVE])
-            ->orderBy(['reward.point_cost' => SORT_ASC, 'reward.name' => SORT_ASC]);
     }
 
     /**

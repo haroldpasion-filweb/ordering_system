@@ -33,9 +33,11 @@ foreach ($roles as $role) {
 
         <section class="card admin-panel">
             <div class="card-body">
-                <?php $form = AdminActiveForm::begin(); ?>
+                <?php $form = AdminActiveForm::begin(['options' => ['enctype' => 'multipart/form-data']]); ?>
 
                 <?= $form->errorSummary($model, ['class' => 'alert alert-danger']) ?>
+
+                <?= $form->field($model, 'imageFile')->fileInput(['accept' => 'image/png,image/jpeg,image/webp,image/gif,image/avif']) ?>
 
                 <?= $form->field($model, 'fullName')->textInput([
                     'maxlength' => true,

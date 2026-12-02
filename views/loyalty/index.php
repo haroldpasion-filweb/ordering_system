@@ -39,6 +39,7 @@ if ($lifetime >= 500) {
 }
 $progress = max(0, min(100, $progress));
 ?>
+<div data-rewards-live-content>
 <section class="mb-4 card border-0 dashboard-welcome-card dashboard-welcome-customer">
     <div class="row g-4 card-body align-items-center">
         <div class="col">
@@ -216,4 +217,5 @@ $progress = max(0, min(100, $progress));
             </div>
         </section>
     </div>
+</div>
 </div>

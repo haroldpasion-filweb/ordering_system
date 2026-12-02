@@ -36,8 +36,14 @@ final class CustomerController extends ApiController
         $userId = (int) Yii::$app->user->id;
         $favorite = FavoriteService::latestProduct($userId);
 
+        $activeOrderCount = (int) Order::find()
+            ->where(['user_id' => $userId])
+            ->andWhere(['not in', 'status', [Order::STATUS_COMPLETED, Order::STATUS_CANCELLED]])
+            ->count();
+
         return $this->ok([
             'order_count' => (int) Order::find()->where(['user_id' => $userId])->count(),
+            'active_order_count' => $activeOrderCount,
             'total_spent' => (string) (Order::find()
                 ->where(['user_id' => $userId, 'status' => Order::STATUS_COMPLETED])
                 ->sum('total_amount') ?? '0'),

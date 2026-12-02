@@ -16,11 +16,14 @@ final class Module extends BaseModule
     public static function urlRules(): array
     {
         return [
+            'POST api/contact' => 'api/contact/create',
             'POST api/login' => 'api/auth/login',
             'POST api/register' => 'api/auth/register',
             'POST api/logout' => 'api/auth/logout',
             'GET api/profile' => 'api/auth/profile',
+            'GET api/profile/image' => 'api/auth/profile-image',
             'PATCH api/profile' => 'api/auth/update-profile',
+            'POST api/profile' => 'api/auth/update-profile',
             'POST api/profile/change-password' => 'api/auth/change-password',
             'POST api/profile/deactivate' => 'api/auth/deactivate',
             'POST api/orders' => 'api/order/create',
@@ -30,6 +33,7 @@ final class Module extends BaseModule
             'api/register' => 'api/auth/register',
             'api/logout' => 'api/auth/logout',
             'api/profile' => 'api/auth/profile',
+            'api/profile/image' => 'api/auth/profile-image',
             'api/profile/change-password' => 'api/auth/change-password',
             'api/profile/deactivate' => 'api/auth/deactivate',
             'api/products' => 'api/product/index',
@@ -75,6 +79,7 @@ final class Module extends BaseModule
             'api/favorites' => 'api/favorite/index',
             'api/favorites/<id:\d+>' => 'api/favorite/remove',
             'api/reviews' => 'api/review/index',
+            'api/contact' => 'api/contact/create',
         ];
     }
 }

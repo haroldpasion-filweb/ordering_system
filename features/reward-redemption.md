@@ -8,6 +8,7 @@ summary: Redeeming points creates a free pending order for the reward's mapped m
 aliases: []
 entry:
   - screen /rewards
+  - GET /rewards/live
   - POST /rewards/<id>/redeem
 files:
   - migrations/m261127_120000_link_rewards_to_products.php
@@ -24,6 +25,7 @@ files:
   - services/OrderService.php
   - tests/Functional/LoyaltyCest.php
   - tests/Unit/Services/RewardRedemptionTest.php
+  - web/js/rewards-live.js
 tests:
   - tests/Functional/LoyaltyCest.php
   - tests/Unit/Services/RewardRedemptionTest.php
@@ -35,7 +37,7 @@ connections:
 hubs:
   - hub-navigation: redeem and order links use Navigation keys.
   - hub-role-navigation: staff gain the permission-gated Reward catalog link but keep no personal rewards shortcut.
-updated: 2026-11-29
+updated: 2026-12-02
 ---
 
 # Reward redemption
@@ -75,6 +77,7 @@ http://localhost:8080/rewards
 6. The REDEEM ledger row stores the returned order id and negative points.
 7. A notification links the customer to the new order for tracking.
 8. The order appears in the normal order list and kitchen board.
+9. `actionLive` refreshes the affordable count and the visible rewards page every 30 seconds; open confirmations are preserved.
 
 ## Gotchas
 
@@ -85,6 +88,7 @@ http://localhost:8080/rewards
 - Existing redemption rows keep a null order id; only new redemptions are linked.
 - Staff can create and edit mapped rewards but cannot delete them.
 - A mapped product without an image falls back to a cup icon on the reward card.
+- The count requires `loyalty.redeem` and includes only active mapped products at or below the current balance.
 
 ## Tests
 
@@ -92,6 +96,7 @@ The focused unit test checks the schema, service and form contract. The function
 
 ## Changelog
 
+- 2026-12-02 (feat, local): rewards went stale -> no refresh or affordable count -> add permission-gated polling and shared availability query. Test: ApiCustomerCest
 - 2026-11-29 (feat, local): completed orders earned only floor points -> deterministic rule had no bonus -> added random 1-5 bonus with base/bonus ledger remarks. Test: LoyaltyCest
 - 2026-11-27 (feat, local): reward cards showed a gift icon; staff could not create rewards -> no image use or reward.create grant -> product photo and staff grants added. Test: RewardRedemptionTest
 - 2026-11-27 (feat, local): redemption only wrote a ledger row -> no product or queue link -> rewards now map to menu products and create free pending orders. Test: LoyaltyCest

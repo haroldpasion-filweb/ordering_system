@@ -30,7 +30,7 @@ $this->title = 'Shopping cart';
                 <span class="cafebara-empty-icon" aria-hidden="true"><i class="bi bi-cup-hot"></i></span>
                 <h2 class="mt-3 h5">Your cart is waiting for its first drink.</h2>
                 <p class="mb-3 text-body-secondary">Browse our menu to get started.</p>
-                <?= Html::a('Browse Menu', Navigation::url(Navigation::MENU), ['class' => 'btn btn-primary']) ?>
+                <?= Html::a('Browse Menu', Navigation::url(Navigation::PRODUCT_INDEX), ['class' => 'btn btn-primary']) ?>
             </div>
         </div>
     <?php else: ?>

@@ -8,6 +8,7 @@ use app\models\RegisterForm;
 use app\models\User;
 use Yii;
 use yii\base\InvalidConfigException;
+use yii\web\UploadedFile;
 
 final class RegistrationService
 {
@@ -20,6 +21,7 @@ final class RegistrationService
         $user->setPassword($form->password);
         $user->generateAuthKey();
         $user->status = User::STATUS_ACTIVE;
+        UserImageService::apply($user, $form->imageFile);
 
         $customerRole = Yii::$app->authManager->getRole('customer');
         if ($customerRole === null) {

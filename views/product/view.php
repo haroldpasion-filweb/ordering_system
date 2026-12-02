@@ -97,8 +97,8 @@ $isFavorite = isset(($favoriteIds ?? [])[(int) $model->id]);
                                 <div class="d-flex flex-wrap gap-2 mb-3 justify-content-between align-items-center">
                                     <div>
                                         <h3 class="mb-1 fw-bold h6">Order this item</h3>
-                                        <p class="mb-0 text-body-secondary small">
-                                            Choose a quantity; only <?= Html::encode($model->name) ?> will be added.
+                                        <p class="mb-2 text-body-secondary small">
+                                            Choose a quantity for <?= Html::encode($model->name) ?>.
                                         </p>
                                     </div>
                                     <strong class="product-order-unit-price">

@@ -15,7 +15,7 @@ files:
   - views/report/_chart.php
 tests:
   - tests/Unit/Frontend/ThemeContrastTest.php
-updated: 2026-11-29
+updated: 2026-12-02
 ---
 
 # Cafébara light and dark theme
@@ -55,6 +55,7 @@ The theme hub defines how every screen follows `data-bs-theme`. Layouts, cards, 
 
 ## Changelog
 
+- 2026-12-02 (feat, local): rewards view stayed stale -> static content -> poll and replace themed content when safe. Test: rewards-live.js
 - 2026-11-29 (feat, local): new sidebar badges inherited nav text size -> no compact rule -> added `.sidebar-nav-badge` with primary pill styling. Test: RoleNavigationTest
 - 2026-11-28 (fix, local): page/login surfaces stayed stock white/gray -> RGB tokens missing and site.css forced gray-100 -> added themed tokens and surfaces. Test: ThemeContrastTest
 - 2026-11-27 (fix, local): valid checkboxes turned green -> Bootstrap is-valid overrode brown -> forced brown for valid boxes. Test: ProductEditorFlagsTest

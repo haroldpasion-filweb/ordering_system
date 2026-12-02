@@ -52,7 +52,10 @@ final class FavoriteController extends ApiController
             static fn(Favorite $favorite): array => [
                 'id' => (int) $favorite->id,
                 'product_id' => (int) $favorite->product_id,
-                'product' => $favorite->product?->toArray(['id', 'name', 'price']),
+                'product' => $favorite->product === null ? null : array_merge(
+                    $favorite->product->toArray(['id', 'name', 'price']),
+                    ['image_url' => $favorite->product->getImageUrl()],
+                ),
             ],
             $provider->getModels(),
         );

@@ -6,6 +6,7 @@ namespace app\models;
 
 use yii\behaviors\BlameableBehavior;
 use yii\behaviors\TimestampBehavior;
+use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
 
 /**
@@ -28,6 +29,13 @@ class Reward extends ActiveRecord
     public static function tableName(): string
     {
         return '{{%reward}}';
+    }
+
+    public static function availableQuery(): ActiveQuery
+    {
+        return static::find()
+            ->innerJoin(['p' => '{{%products}}'], 'p.id = reward.product_id')
+            ->where(['reward.status' => self::STATUS_ACTIVE, 'p.status' => Product::STATUS_ACTIVE]);
     }
 
     public function behaviors(): array

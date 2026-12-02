@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\commands;
 
 use app\commands\seeders\CategorySeeder;
+use app\commands\seeders\DemoDataSeeder;
 use app\commands\seeders\InventorySeeder;
 use app\commands\seeders\ProductSeeder;
 use app\commands\seeders\UserSeeder;
@@ -29,12 +30,24 @@ class SeedController extends Controller
         $categories = (new CategorySeeder())->run();
         $products = (new ProductSeeder())->run();
         ['items' => $items, 'recipes' => $recipes] = (new InventorySeeder())->run();
+        $demo = (new DemoDataSeeder())->run();
 
         $this->stdout(
             "Seed complete. Users: {$users}; categories: {$categories}; products: {$products}; "
-            . "inventory items: {$items}; recipes: {$recipes}.\n"
+            . "inventory items: {$items}; recipes: {$recipes}; demo users: {$demo['users']}; "
+            . "favorites: {$demo['favorites']}; orders: {$demo['orders']}; reviews: {$demo['reviews']}.\n"
         );
 
+        return ExitCode::OK;
+    }
+
+    public function actionDemo(): int
+    {
+        $demo = (new DemoDataSeeder())->run();
+        $this->stdout(
+            "Demo seed complete. Users: {$demo['users']}; favorites: {$demo['favorites']}; "
+            . "orders: {$demo['orders']}; reviews: {$demo['reviews']}.\n"
+        );
         return ExitCode::OK;
     }
 
