@@ -1,5 +1,6 @@
 <?php
 
+use app\services\Navigation;
 use app\models\AdminUserCreateForm;
 use app\widgets\AdminActiveForm;
 use yii\helpers\Html;
@@ -19,22 +20,24 @@ foreach ($roles as $role) {
 
 <div class="row justify-content-center">
     <div class="col-12 col-xl-8">
-        <div class="d-flex justify-content-between align-items-start gap-3 mb-4">
+        <div class="d-flex gap-3 mb-4 justify-content-between align-items-start">
             <div>
-                <p class="text-uppercase small fw-semibold text-body-secondary mb-1">Administration</p>
-                <h1 class="h3 mb-1">Create account</h1>
-                <p class="text-body-secondary mb-0">Create a user and assign an existing role.</p>
+                <p class="mb-1 text-uppercase fw-semibold text-body-secondary small">Administration</p>
+                <h1 class="mb-1 h3">Create account</h1>
+                <p class="mb-0 text-body-secondary">Create a user and assign an existing role.</p>
             </div>
             <?php if (Yii::$app->user->can('user.index')) : ?>
-                <?= Html::a('Back to user list', ['/admin-user/list'], ['class' => 'btn btn-outline-secondary']) ?>
+                <?= Html::a('Back to user list', Navigation::url(Navigation::ADMIN_USER_INDEX), ['class' => 'btn btn-outline-secondary']) ?>
             <?php endif; ?>
         </div>
 
         <section class="card admin-panel">
             <div class="card-body">
-                <?php $form = AdminActiveForm::begin(); ?>
+                <?php $form = AdminActiveForm::begin(['options' => ['enctype' => 'multipart/form-data']]); ?>
 
                 <?= $form->errorSummary($model, ['class' => 'alert alert-danger']) ?>
+
+                <?= $form->field($model, 'imageFile')->fileInput(['accept' => 'image/png,image/jpeg,image/webp,image/gif,image/avif']) ?>
 
                 <?= $form->field($model, 'fullName')->textInput([
                     'maxlength' => true,
@@ -67,7 +70,7 @@ foreach ($roles as $role) {
                 <div class="d-flex flex-wrap gap-2 mt-4">
                     <?= Html::submitButton('Create account', ['class' => 'btn btn-primary']) ?>
                     <?php if (Yii::$app->user->can('user.index')) : ?>
-                        <?= Html::a('Cancel', ['/admin-user/list'], ['class' => 'btn btn-outline-secondary']) ?>
+                        <?= Html::a('Cancel', Navigation::url(Navigation::ADMIN_USER_INDEX), ['class' => 'btn btn-outline-secondary']) ?>
                     <?php endif; ?>
                 </div>
 

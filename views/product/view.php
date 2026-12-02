@@ -1,9 +1,14 @@
 <?php
 
+use app\services\Navigation;
 use app\models\Product;
 use yii\helpers\Html;
 
 /** @var Product $model */
+/** @var array<int, int> $favoriteIds */
+/** @var array{average: float, count: int}|null $ratingSummary */
+/** @var list<app\models\ProductReview> $reviews */
+/** @var list<app\models\Order> $eligibleOrders */
 
 $this->title = $model->name;
 $canViewProducts = Yii::$app->user->can('product.index');
@@ -14,6 +19,8 @@ $canViewAudit = $canManageProducts
     || Yii::$app->user->can('product.archive')
     || $canDeleteProducts;
 $canOrder = Yii::$app->user->can('cart.add') && $model->isActive();
+$canFavorite = !Yii::$app->user->isGuest && Yii::$app->user->can('favorite.index');
+$isFavorite = isset(($favoriteIds ?? [])[(int) $model->id]);
 ?>
 
 <section class="mx-auto product-detail-page">
@@ -24,8 +31,8 @@ $canOrder = Yii::$app->user->can('cart.add') && $model->isActive();
         </div>
         <?php if ($canViewProducts) : ?>
             <?= Html::a(
-                'Back to products',
-                ['/product/index'],
+                'Back to menu',
+                Navigation::url(Navigation::PRODUCT_INDEX),
                 ['class' => 'btn btn-outline-secondary'],
             ) ?>
         <?php endif; ?>
@@ -60,9 +67,18 @@ $canOrder = Yii::$app->user->can('cart.add') && $model->isActive();
                                 <i class="me-1" aria-hidden="true"></i>Featured
                             </span>
                         <?php endif; ?>
+                        <?php if ($model->is_special) : ?>
+                            <span class="badge rounded-pill text-bg-warning">
+                                <i class="me-1 bi bi-lightning-charge" aria-hidden="true"></i>Today’s special
+                            </span>
+                        <?php endif; ?>
                         <?php if ($canManageProducts && !$model->isActive()) : ?>
                             <span class="badge text-bg-warning">Archived</span>
                         <?php endif; ?>
+                    </div>
+
+                    <div class="mb-3">
+                        <?= $this->render('../shared/_rating_stars', ['summary' => $ratingSummary ?? null]) ?>
                     </div>
 
                     <h2 class="fw-bold h3"><?= Html::encode($model->name) ?></h2>
@@ -81,8 +97,8 @@ $canOrder = Yii::$app->user->can('cart.add') && $model->isActive();
                                 <div class="d-flex flex-wrap gap-2 mb-3 justify-content-between align-items-center">
                                     <div>
                                         <h3 class="mb-1 fw-bold h6">Order this item</h3>
-                                        <p class="mb-0 text-body-secondary small">
-                                            Choose a quantity; only <?= Html::encode($model->name) ?> will be added.
+                                        <p class="mb-2 text-body-secondary small">
+                                            Choose a quantity for <?= Html::encode($model->name) ?>.
                                         </p>
                                     </div>
                                     <strong class="product-order-unit-price">
@@ -90,8 +106,8 @@ $canOrder = Yii::$app->user->can('cart.add') && $model->isActive();
                                     </strong>
                                 </div>
                                 <?= Html::beginForm(
-                                    ['/cart/add', 'id' => $model->id],
-                                    'post',
+                                    Navigation::url(Navigation::CART_ADD, ['id' => $model->id]),
+                                    'POST',
                                     ['class' => 'd-flex flex-wrap align-items-end gap-3'],
                                 ) ?>
                                 <div>
@@ -113,9 +129,23 @@ $canOrder = Yii::$app->user->can('cart.add') && $model->isActive();
                             </div>
                         <?php endif; ?>
 
+                        <?php if ($canFavorite && $model->isActive()) : ?>
+                            <?= Html::beginForm(
+                                [$isFavorite ? '/favorite/remove' : '/favorite/add', 'id' => $model->id],
+                                'POST',
+                                ['class' => 'js-favorite'],
+                            ) ?>
+                            <?= Html::submitButton(
+                                '<i class="bi ' . ($isFavorite ? 'bi-heart-fill' : 'bi-heart') . ' me-1" aria-hidden="true"></i>'
+                                . ($isFavorite ? 'Remove from favorites' : 'Add to favorites'),
+                                ['class' => 'btn btn-outline-danger', 'encode' => false, 'data-favorite-button' => ''],
+                            ) ?>
+                            <?= Html::endForm() ?>
+                        <?php endif; ?>
+
                         <?php if ($canManageProducts) : ?>
-                            <?= Html::a('Edit product', ['/product/update', 'id' => $model->id], [
-                                'class' => 'btn btn-outline-primary',
+                            <?= Html::a('Edit product', Navigation::url(Navigation::PRODUCT_UPDATE, ['id' => $model->id]), [
+                                'class' => 'btn btn-primary',
                             ]) ?>
                         <?php endif; ?>
 
@@ -124,12 +154,12 @@ $canOrder = Yii::$app->user->can('cart.add') && $model->isActive();
                             && $model->isActive()
                         ) : ?>
                             <?= Html::beginForm(
-                                ['/product/archive', 'id' => $model->id],
-                                'post',
+                                Navigation::url(Navigation::PRODUCT_ARCHIVE, ['id' => $model->id]),
+                                'POST',
                                 ['class' => 'd-inline'],
                             ) ?>
                             <?= Html::submitButton('Archive product', [
-                                'class' => 'btn btn-outline-danger',
+                                'class' => 'btn btn-outline-secondary',
                                 'data-confirm-modal' => 'Archive this product?',
                             ]) ?>
                             <?= Html::endForm() ?>
@@ -137,8 +167,8 @@ $canOrder = Yii::$app->user->can('cart.add') && $model->isActive();
 
                         <?php if ($canDeleteProducts) : ?>
                             <?= Html::beginForm(
-                                ['/product/delete', 'id' => $model->id],
-                                'post',
+                                Navigation::url(Navigation::PRODUCT_DELETE, ['id' => $model->id]),
+                                'POST',
                                 ['class' => 'd-inline'],
                             ) ?>
                             <?= Html::submitButton('Delete permanently', [
@@ -175,5 +205,28 @@ $canOrder = Yii::$app->user->can('cart.add') && $model->isActive();
                 </div>
             </section>
         </div>
+    </div>
+</section>
+
+<section class="mt-4 card admin-panel product-reviews-panel">
+    <div class="card-header bg-transparent">
+        <h2 class="mb-0 h5">Customer reviews</h2>
+    </div>
+    <div class="card-body">
+        <?php $reviews = $reviews ?? []; ?>
+        <?php if ($reviews === []) : ?>
+            <p class="mb-0 text-body-secondary">No reviews yet.</p>
+        <?php else : ?>
+            <?php foreach ($reviews as $review) : ?>
+                <?= $this->render('../shared/_review_item', ['review' => $review]) ?>
+            <?php endforeach; ?>
+        <?php endif; ?>
+
+        <?php if (($eligibleOrders ?? []) !== []) : ?>
+            <?= $this->render('../shared/_review_form', [
+                'model' => $model,
+                'eligibleOrders' => $eligibleOrders,
+            ]) ?>
+        <?php endif; ?>
     </div>
 </section>

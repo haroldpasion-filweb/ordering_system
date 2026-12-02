@@ -10,11 +10,5 @@ echo Html::button(
         'data-theme-icon' => true,
         'aria-hidden' => 'true',
     ]),
-    [
-        'id' => 'theme-toggle',
-        'class' => 'btn cafebara-theme-toggle',
-        'type' => 'button',
-        'aria-label' => 'Switch to dark mode',
-        'title' => 'Switch to dark mode',
-    ],
+    ['class' => 'btn cafebara-theme-toggle', 'aria-label' => 'Switch to dark mode', 'id' => 'theme-toggle']
 );

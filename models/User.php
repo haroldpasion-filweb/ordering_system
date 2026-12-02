@@ -11,7 +11,9 @@ use yii\behaviors\TimestampBehavior;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
 use yii\db\Expression;
+use yii\helpers\Url;
 use yii\web\IdentityInterface;
+use yii\web\UploadedFile;
 
 /**
  * Class User
@@ -23,12 +25,16 @@ use yii\web\IdentityInterface;
  * @property string $full_name
  * @property string $auth_key
  * @property int $status
+ * @property resource|string|null $image_data
+ * @property string|null $image_mime
+ * @property string|null $image_name
  * @property User|null $createdBy
  * @property User|null $updatedBy
  */
 
 class User extends ActiveRecord implements IdentityInterface
 {
+    public ?UploadedFile $imageFile = null;
     public const STATUS_INACTIVE = 0;
     public const STATUS_ACTIVE = 10;
     public const STATUS_DISABLED = 20;
@@ -59,21 +65,33 @@ class User extends ActiveRecord implements IdentityInterface
             [['password_hash'], 'string', 'max' => 255],
             [['full_name'], 'string', 'max' => 150],
             [['auth_key'], 'string', 'max' => 32],
+            [['image_mime'], 'string', 'max' => 100],
+            [['image_name'], 'string', 'max' => 255],
             [['status'], 'integer'],
             ['status', 'in', 'range' => [
                 self::STATUS_INACTIVE,
                 self::STATUS_ACTIVE,
                 self::STATUS_DISABLED,
             ]],
+            [['imageFile'], 'file', 'skipOnEmpty' => true, 'extensions' => ['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif'], 'maxSize' => 3 * 1024 * 1024],
         ];
     }
 
     public function scenarios(): array
     {
         $scenarios = parent::scenarios();
-        $scenarios[self::SCENARIO_ADMIN_PROFILE_UPDATE] = ['username', 'email', 'full_name', 'status'];
+        $scenarios[self::SCENARIO_ADMIN_PROFILE_UPDATE] = ['username', 'email', 'full_name', 'status', 'imageFile'];
 
         return $scenarios;
+    }
+
+    public function getImageUrl(): ?string
+    {
+        if ($this->image_data !== null && $this->image_data !== '') {
+            return Url::to(['/site/user-image', 'id' => $this->id, 'v' => $this->updated_at]);
+        }
+
+        return null;
     }
 
     public static function findIdentity($id): ?static
@@ -86,7 +104,9 @@ class User extends ActiveRecord implements IdentityInterface
 
     public static function findIdentityByAccessToken($token, $type = null): ?static
     {
-        return null; // Not implemented
+        $user = \app\modules\api\models\ApiToken::findActiveUser(is_string($token) ? $token : '');
+
+        return $user instanceof static ? $user : null;
     }
     public static function findByUsername($username): ?static
     {
@@ -148,6 +168,16 @@ class User extends ActiveRecord implements IdentityInterface
     public function getUpdatedBy(): ActiveQuery
     {
         return $this->hasOne(self::class, ['id' => 'updated_by']);
+    }
+
+    public function getFavorites(): ActiveQuery
+    {
+        return $this->hasMany(Favorite::class, ['user_id' => 'id']);
+    }
+
+    public function getReviews(): ActiveQuery
+    {
+        return $this->hasMany(ProductReview::class, ['user_id' => 'id']);
     }
 
     /**

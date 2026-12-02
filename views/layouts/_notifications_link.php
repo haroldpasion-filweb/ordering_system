@@ -1,7 +1,9 @@
 <?php
 
+use app\services\Navigation;
 use app\models\Notification;
 use app\services\OrderAccessPolicy;
+use app\widgets\ToolTip;
 use yii\helpers\Html;
 use yii\helpers\Json;
 use yii\helpers\Url;
@@ -9,7 +11,7 @@ use yii\web\View;
 
 /** @var string $class */
 
-$class = $class ?? 'btn btn-outline-primary';
+$class = $class ?? 'btn btn-primary';
 $canViewAll = \Yii::$app->user->can('order.view') && OrderAccessPolicy::canViewAllOrders(
     \Yii::$app->user->can('admin.access'),
     \Yii::$app->user->can('staff.access'),
@@ -22,8 +24,8 @@ $notifications = (clone $visibleQuery)
     ->limit(5)
     ->all();
 $canViewNotification = \Yii::$app->user->can('notification.read');
-$url = Json::htmlEncode(Url::to(['/notification/unread-count']));
-$inboxUrl = Url::to(['/notification/index']);
+$url = Json::htmlEncode(Url::to(Navigation::url(Navigation::NOTIFICATION_UNREAD_COUNT)));
+$inboxUrl = Url::to(Navigation::url(Navigation::NOTIFICATIONS));
 $this->registerJs(<<<JS
 const notificationLink = document.querySelector('[data-notification-link]');
 const notificationBadge = notificationLink.querySelector('[data-notification-count]');
@@ -55,7 +57,6 @@ function syncNotificationMenuMode() {
         notificationLink.removeAttribute('data-bs-toggle');
         notificationLink.removeAttribute('data-bs-auto-close');
         notificationLink.setAttribute('aria-haspopup', 'false');
-        notificationLink.title = 'View all notifications';
         if (window.bootstrap && window.bootstrap.Dropdown) {
             window.bootstrap.Dropdown.getInstance(notificationLink)?.hide();
         }
@@ -63,7 +64,6 @@ function syncNotificationMenuMode() {
         notificationLink.setAttribute('data-bs-toggle', 'dropdown');
         notificationLink.setAttribute('data-bs-auto-close', 'outside');
         notificationLink.setAttribute('aria-haspopup', 'true');
-        notificationLink.title = 'Notifications';
     }
 }
 if (notificationMobile.addEventListener) {
@@ -76,9 +76,12 @@ JS, View::POS_READY);
 ?>
 <div class="dropdown">
     <?= Html::a(
-        Html::tag('i', '', ['class' => 'bi bi-bell'])
+        Html::tag('i', '', [
+            'class' => 'bi bi-bell',
+            'aria-hidden' => 'true',
+        ])
             . ' ' . Html::tag('span', Html::encode($unreadCount), [
-                'class' => 'badge bg-danger',
+                'class' => 'badge rounded-pill text-bg-primary',
                 'data-notification-count' => true,
                 'aria-live' => 'polite',
                 'hidden' => !$unreadCount,
@@ -86,7 +89,6 @@ JS, View::POS_READY);
         $inboxUrl,
         [
             'class' => $class . ' dropdown-toggle cafebara-notification-link',
-            'title' => 'Notifications',
             'aria-label' => $unreadCount ? "Notifications, $unreadCount unread" : 'Notifications',
             'aria-haspopup' => 'true',
             'aria-expanded' => 'false',
@@ -95,22 +97,25 @@ JS, View::POS_READY);
             'data-notification-link' => true,
         ],
     ) ?>
-    <ul class="dropdown-menu dropdown-menu-end shadow cafebara-notification-menu">
+    <ul class="dropdown-menu dropdown-menu-end cafebara-notification-menu cafebara-header-menu" data-bs-popper="static">
         <li><span class="dropdown-header text-body-secondary fw-semibold">Unread notifications</span></li>
         <?php foreach ($notifications as $notification) : ?>
             <?php /** @var Notification $notification */ ?>
-            <li class="border-bottom border-secondary-subtle">
+            <li class="border-bottom border-primary-subtle">
                 <?= Html::a(
-                    '<span class="badge text-bg-primary me-2 ">Unread</span margin-right: 5px;">'
+                    Html::tag('i', '', ['class' => 'bi ' . $notification->categoryIconClass . ' me-1', 'aria-hidden' => 'true']) .
+                        Html::tag('span', 'Unread', ['class' => 'badge text-bg-warning me-1'])
+                        . Html::tag('span', Html::encode($notification->categoryLabel), ['class' => 'badge ' . $notification->categoryBadgeClass . ' me-1'])
+
                         . Html::tag('span', Html::encode($notification->label), ['class' => 'small'])
                         . Html::tag('span', Html::encode(\Yii::$app->formatter->asDatetime($notification->created_at)), [
-                            'class' => 'd-block text-body-secondary small',
+                            'class' => 'd-block text-body-secondary small mt-1',
                         ]),
                     $canViewNotification
-                        ? ['/notification/view', 'id' => $notification->id]
-                        : ['/notification/index'],
+                        ? Navigation::url(Navigation::NOTIFICATION_VIEW, ['id' => $notification->id])
+                        : Navigation::url(Navigation::NOTIFICATIONS),
                     [
-                        'class' => 'dropdown-item cafebara-notification-item',
+                        'class' => 'dropdown-item cafebara-notification-item py-2',
                         'data-notification-item' => true,
                     ],
                 ) ?>
@@ -119,6 +124,9 @@ JS, View::POS_READY);
         <?php if ($notifications === []) : ?>
             <li><span class="dropdown-item-text text-body-secondary">No unread notifications.</span></li>
         <?php endif; ?>
-        <li><?= Html::a('View all notifications', ['/notification/index'], ['class' => 'dropdown-item fw-bold cafebara-notification-item']) ?></li>
+        <li>
+            <hr class="dropdown-divider">
+        </li>
+        <li><?= Html::a('View all notifications', Navigation::url(Navigation::NOTIFICATIONS), ['class' => 'dropdown-item cafebara-notification-item']) ?></li>
     </ul>
 </div>

@@ -17,13 +17,13 @@ $htmlIcon = <<<HTML
 HTML;
 $labelOptions = ['class' => 'form-label fw-semibold small'];
 ?>
-<div class="d-flex py-5 align-items-center justify-content-center site-registration">
+<div class="d-flex py-5 align-items-center justify-content-center site-login">
     <div class="card border-0 overflow-hidden login-split-card">
         <div class="row g-0">
 
             <!-- Brand panel -->
             <div class="col-md-5 d-none d-md-flex text-white login-brand-panel">
-                <div class="d-flex flex-column p-4 justify-content-between w-100">
+                <div class="d-flex flex-column p-4 p-lg-5 justify-content-between w-100">
                     <div>
                         <?= Html::img(
                             Yii::getAlias('@web/Cafebara_logo.png'),
@@ -65,7 +65,7 @@ $labelOptions = ['class' => 'form-label fw-semibold small'];
                     <?php $form = ActiveForm::begin(
                         [
                             'id' => 'registration-form',
-                            'options' => ['autocomplete' => 'off'],
+                            'options' => ['autocomplete' => 'off', 'enctype' => 'multipart/form-data'],
                             'fieldConfig' => ['labelOptions' => $labelOptions],
                         ],
                     )
@@ -73,6 +73,7 @@ $labelOptions = ['class' => 'form-label fw-semibold small'];
 
                     <?= $form->errorSummary($model) ?>
 
+                    <?= $form->field($model, 'imageFile')->fileInput(['accept' => 'image/png,image/jpeg,image/webp,image/gif,image/avif']) ?>
                     <?= $form->field($model, 'username', ['template' => sprintf($htmlIcon, '<i class="nav-icon bi bi-people "></i>')])->textInput(['autofocus' => true, 'placeholder' => 'Enter your username']) ?>
                     <?= $form->field($model, 'email', ['template' => sprintf($htmlIcon, '<i class="nav-icon bi bi-envelope"></i>')])->textInput(['placeholder' => 'Enter your email address']) ?>
                     <?= $form->field($model, 'fullName', ['template' => sprintf($htmlIcon, '<i class="nav-icon bi bi-person"></i>')])->textInput(['placeholder' => 'Enter your full name']) ?>

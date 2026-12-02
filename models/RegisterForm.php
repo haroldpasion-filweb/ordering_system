@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\models;
 
 use yii\base\Model;
+use yii\web\UploadedFile;
 
 /**
  * Class RegisterForm
@@ -23,6 +24,7 @@ class RegisterForm extends Model
     public string $password = '';
     public string $passwordConfirm = '';
     public string $fullName = '';
+    public ?UploadedFile $imageFile = null;
 
     public function rules(): array
     {
@@ -40,6 +42,7 @@ class RegisterForm extends Model
 
             [['password'], 'string', 'min' => 12, 'max' => 72],
             [['passwordConfirm'], 'compare', 'compareAttribute' => 'password'],
+            [['imageFile'], 'file', 'skipOnEmpty' => true, 'extensions' => ['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif'], 'maxSize' => 3 * 1024 * 1024],
         ];
     }
 }

@@ -7,6 +7,7 @@ namespace app\models;
 use Yii;
 use yii\base\Model;
 use yii\db\ActiveQuery;
+use yii\web\UploadedFile;
 
 /**
  * Class ProfileForm
@@ -22,6 +23,7 @@ class ProfileForm extends Model
     public string $fullName = '';
     public string $username = '';
     public string $email = '';
+    public ?UploadedFile $imageFile = null;
     public function rules(): array
     {
         return [
@@ -36,6 +38,7 @@ class ProfileForm extends Model
                 'targetClass' => User::class,
                 'filter' => static fn(ActiveQuery $query) => $query->andWhere(['<>', 'id', Yii::$app->user->id]),
             ],
+            [['imageFile'], 'file', 'skipOnEmpty' => true, 'extensions' => ['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif'], 'maxSize' => 3 * 1024 * 1024],
         ];
     }
 }

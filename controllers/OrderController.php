@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace app\controllers;
 
+use app\services\Navigation;
+
+use app\exceptions\InsufficientInventoryException;
 use app\models\Order;
 use app\models\Notification;
 use app\models\OrderSearch;
@@ -11,9 +14,11 @@ use app\services\ShoppingCart;
 use app\services\OrderAccessPolicy;
 use app\services\OrderService;
 use app\services\OrderStatusService;
+use app\services\ReorderService;
 use Yii;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
+use yii\helpers\Html;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
@@ -42,6 +47,11 @@ class OrderController extends Controller
                     ],
                     [
                         'actions' => ['view'],
+                        'allow' => true,
+                        'roles' => ['order.view'],
+                    ],
+                    [
+                        'actions' => ['order-again'],
                         'allow' => true,
                         'roles' => ['order.view'],
                     ],
@@ -90,9 +100,10 @@ class OrderController extends Controller
             'verbs' => [
                 'class' => VerbFilter::class,
                 'actions' => [
-                    'cancel' => ['post'],
-                    'process' => ['post'],
-                    'create-product' => ['post'],
+                    'cancel' => ['POST'],
+                    'process' => ['POST'],
+                    'create-product' => ['POST'],
+                    'order-again' => ['POST'],
                 ],
             ],
         ];
@@ -132,6 +143,28 @@ class OrderController extends Controller
         ]);
     }
 
+    public function actionOrderAgain(int $id): Response
+    {
+        if (!Yii::$app->user->can('cart.add')) {
+            throw new ForbiddenHttpException('You are not allowed to add items to your cart.');
+        }
+
+        try {
+            $result = (new ReorderService())->reorder((int) Yii::$app->user->id, $id);
+            $message = "{$result['added']} product(s) added to your cart.";
+            if ($result['skipped'] !== []) {
+                $message .= ' Skipped: ' . implode(', ', $result['skipped']) . '.';
+            }
+            Yii::$app->session->setFlash('success', $message);
+
+            return $this->redirect(Navigation::url(Navigation::CART_INDEX));
+        } catch (BadRequestHttpException $exception) {
+            Yii::$app->session->setFlash('error', $exception->getMessage());
+
+            return $this->redirect(['index']);
+        }
+    }
+
     public function actionReceipt(int $id): string
     {
         if (!Yii::$app->user->can('order.view')) {
@@ -158,7 +191,7 @@ class OrderController extends Controller
     public function actionCreate(): Response|string
     {
         if (!$this->canViewAllOrders()) {
-            return $this->redirect(['/cart/index']);
+            return $this->redirect(Navigation::url(Navigation::CART_INDEX));
         }
 
         $this->layout = 'admin';
@@ -200,7 +233,7 @@ class OrderController extends Controller
         (new ShoppingCart())->add($id, $quantity);
         Yii::$app->session->setFlash('success', 'Product added to your cart.');
 
-        return $this->redirect(['/cart/index']);
+        return $this->redirect(Navigation::url(Navigation::CART_INDEX));
     }
 
     public function actionUpdate(int $id): Response|string
@@ -253,20 +286,27 @@ class OrderController extends Controller
 
         Yii::$app->session->setFlash('success', 'Order cancelled.');
 
-        return $this->redirect($this->getOrderReturnRoute((int) $order->id));
+        return $this->redirect($this->getReturnUrl($this->getOrderReturnRoute((int) $order->id)));
     }
 
     public function actionProcess(int $id): Response
     {
         $order = $this->findAccessibleOrder($id);
-        (new OrderStatusService())->process(
-            $order,
-            (int) Yii::$app->user->id,
-        );
+
+        try {
+            (new OrderStatusService())->process(
+                $order,
+                (int) Yii::$app->user->id,
+            );
+        } catch (InsufficientInventoryException $exception) {
+            Yii::$app->session->setFlash('error', nl2br(Html::encode($exception->getMessage())));
+
+            return $this->redirect($this->getReturnUrl($this->getOrderReturnRoute((int) $order->id)));
+        }
 
         Yii::$app->session->setFlash('success', 'Order status updated.');
 
-        return $this->redirect($this->getOrderReturnRoute((int) $order->id));
+        return $this->redirect($this->getReturnUrl($this->getOrderReturnRoute((int) $order->id)));
     }
 
     private function findAccessibleOrder(int $id): Order
@@ -301,17 +341,31 @@ class OrderController extends Controller
     }
 
     /**
+     * @param array|string $fallback
+     * @return array|string
+     */
+    private function getReturnUrl(array|string $fallback): array|string
+    {
+        $returnUrl = $this->request->post('returnUrl');
+        if (is_string($returnUrl) && str_starts_with($returnUrl, '/')) {
+            return $returnUrl;
+        }
+
+        return $fallback;
+    }
+
+    /**
      * @return array|string
      */
     private function getOrderReturnRoute(int $id): array|string
     {
         if (Yii::$app->user->can('order.view')) {
-            return ['view', 'id' => $id];
+            return Navigation::url(Navigation::ORDER_VIEW, ['id' => $id]);
         }
         if (Yii::$app->user->can('order.index')) {
-            return ['index'];
+            return Navigation::url(Navigation::ORDER_INDEX);
         }
 
-        return ['/site/dashboard'];
+        return Navigation::url(Navigation::DASHBOARD);
     }
 }
