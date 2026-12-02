@@ -39,6 +39,7 @@ files:
   - docs/cafebara-api.postman_collection.json
 tests:
   - tests/Functional/ApiCest.php
+  - tests/Unit/Controllers/ApiCorsTest.php
   - tests/Unit/Models/UserTest.php
 data: [api_tokens, users.image_data]
 config: [ApplicationSettings::pagination, API_CORS_ORIGINS]
@@ -117,6 +118,7 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 - Validation failures return 422 with field errors (registration reuses the web `RegisterForm` and `RegistrationService::register`); authentication failures return 401 and permission failures 403.
 - The checkout token from `ShoppingCart` is not an API credential and is never accepted as a bearer token.
 - Browser calls need an allowed `Origin`; `Cors` runs before `verbFilter`. Verb-specific rules miss `OPTIONS`, so generic fallbacks such as `api/notifications/<id>/read` keep preflight out of the 404 path.
+- CORS allows `X-Cafebara-Client` alongside authorization and content type for mobile and browser requests.
 
 ## Tests
 
@@ -124,6 +126,7 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 
 ## Changelog
 
+- 2026-12-02 (fix, local): app requests failed CORS preflight -> client header was not allowed -> allow X-Cafebara-Client. Test: ApiCorsTest
 - 2026-12-01 (fix, local): mobile photo failed -> browser image required a session -> add owner-only bearer image endpoint. Test: ApiCest::profileImageIsPrivateToTokenOwner
 - 2026-12-01 (feat, local): API had no profile image support -> register/profile payloads lacked image -> added optional multipart `imageFile`, `UserImageService`, `image_url`, and user image migration. Test: php -l AuthController/User
 - 2026-11-30 (fix, local): mobile order chips filtered only the first page -> REST ignored status -> apply `status`/`active` in `actionIndex` before pagination. Test: ApiCustomerCest
@@ -132,7 +135,5 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 - 2026-11-29 (feat, local): mobile detail had no category label -> payload omitted category -> eager-load categoryRecord and add category_name. Test: ApiCest::catalogIsPublicAndPaginated
 - 2026-11-28 (fix, local): notification preflight 404'd before Cors -> POST-only URL rule -> added generic read route for OPTIONS. Test: curl OPTIONS /api/notifications/9/read
 - 2026-11-28 (feat, local): account settings had no API -> profile, password and deactivation actions were web-only -> added bearer routes that reuse web forms and revoke tokens. Test: ApiCustomerCest
-- 2026-11-28 (feat, local): menu had no web filters, ratings or stock -> API returned only active rows -> reused ProductSearch and ReviewService. Test: ApiCest::catalogIsPublicAndPaginated
-- 2026-11-28 (fix, local): replaced product images stayed stale in the browser -> the image path had no version -> getImageUrl appends the product's updated_at. Test: curl /api/products
 - 2026-11-28 (feat, local): menu lacked web highlights -> no public flags or sales endpoint -> added GET /api/products/highlights. Test: ApiCest::productHighlightsExposeFlagsAndCompletedOrderSales
 - 2026-11-28 (docs, local): API contract had no customer summary or review eligibility -> documented both endpoints in docs/API.md. Test: ApiCustomerCest

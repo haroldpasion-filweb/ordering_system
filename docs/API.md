@@ -12,6 +12,7 @@ endpoint requires a bearer token from `POST /api/login` or `POST /api/register`.
 `API_CORS_ORIGINS` in `.env` (comma-separated). Defaults cover `http://localhost:8100` (`ionic serve`),
 `http://localhost:5173` (`npm run dev`), `http://localhost` and their `127.0.0.1` forms. Add a LAN
 origin there before testing from a physical device. Credentials are not used; auth is bearer only.
+Preflight requests allow `Authorization`, `Content-Type`, and `X-Cafebara-Client` headers.
 
 ## Authentication
 

@@ -30,13 +30,16 @@ $value = static fn($value): string => is_scalar($value) ? (string) $value : '';
         <?= Html::input('text', 'ActivityLogSearch[username]', $value($searchModel->username), ['class' => 'form-control', 'placeholder' => 'Username', 'aria-label' => 'Username']) ?>
     </div>
     <div class="col-12 col-md">
-        <?= Html::input('text', 'ActivityLogSearch[route]', $value($searchModel->route), ['class' => 'form-control', 'placeholder' => 'Page', 'aria-label' => 'Page']) ?>
+        <?= Html::input('text', 'ActivityLogSearch[route]', $value($searchModel->route), ['class' => 'form-control', 'placeholder' => 'Route', 'aria-label' => 'Route']) ?>
     </div>
     <div class="col-12 col-md-auto">
-        <?= Html::dropDownList('event', $value($searchModel->event), ['' => 'All events'] + ActivityLog::eventLabels(), [
-            'class' => 'form-select',
-            'aria-label' => 'Event',
-        ]) ?>
+        <?= Html::dropDownList('event', $value($searchModel->event), ['' => 'All events'] + ActivityLog::eventLabels(), ['class' => 'form-select', 'aria-label' => 'Event']) ?>
+    </div>
+    <div class="col-12 col-md-auto">
+        <?= Html::dropDownList('source', $value($searchModel->source), ['' => 'All sources', 'web' => 'Web', 'mobile' => 'Mobile', 'api' => 'API', 'console' => 'Console'], ['class' => 'form-select', 'aria-label' => 'Source']) ?>
+    </div>
+    <div class="col-12 col-md-auto">
+        <?= Html::dropDownList('method', $value($searchModel->method), ['' => 'All methods', 'GET' => 'GET', 'POST' => 'POST', 'PATCH' => 'PATCH', 'PUT' => 'PUT', 'DELETE' => 'DELETE'], ['class' => 'form-select', 'aria-label' => 'Method']) ?>
     </div>
     <?php if (is_string($sort) && $sort !== '') : ?>
         <?= Html::hiddenInput('sort', $sort) ?>
@@ -58,28 +61,20 @@ $value = static fn($value): string => is_scalar($value) ? (string) $value : '';
 <?= Html::endForm() ?>
 <section class="card admin-panel">
     <div class="card-header">
-        <p class="mb-0 text-body-secondary">Review sign-in, sign-out, and page visit activity.</p>
+        <p class="mb-0 text-body-secondary">Review sign-in, page, and action activity across web and mobile/API.</p>
     </div>
     <?= AdminGridView::widget([
         'dataProvider' => $dataProvider,
         'columns' => [
             'id',
             ['attribute' => 'created_at', 'label' => 'Time', 'format' => 'datetime'],
-            [
-                'attribute' => 'username',
-                'label' => 'User',
-                'value' => static fn(ActivityLog $log): string => $log->user?->username ?? 'Deleted user',
-            ],
-            ['attribute' => 'event', 'value' => static fn(ActivityLog $log): string => ucfirst($log->event)],
-            ['attribute' => 'route', 'label' => 'Page'],
-            [
-                'label' => 'Actions',
-                'format' => 'raw',
-                'visible' => Yii::$app->user->can('activityLog.view'),
-                'value' => static fn(ActivityLog $log): string => Html::a(
-                    'View', ['view', 'id' => $log->id], ['class' => 'btn btn-sm btn-primary'],
-                ),
-            ],
+            ['attribute' => 'username', 'label' => 'User', 'value' => static fn(ActivityLog $log): string => $log->user?->username ?? 'Deleted user'],
+            ['attribute' => 'event', 'value' => static fn(ActivityLog $log): string => $log->eventLabel()],
+            ['attribute' => 'source', 'value' => static fn(ActivityLog $log): string => strtoupper((string) ($log->source ?? 'web'))],
+            ['attribute' => 'method'],
+            ['attribute' => 'status_code', 'label' => 'Status'],
+            ['attribute' => 'route', 'label' => 'Route'],
+            ['label' => 'Actions', 'format' => 'raw', 'visible' => Yii::$app->user->can('activityLog.view'), 'value' => static fn(ActivityLog $log): string => Html::a('View', ['view', 'id' => $log->id], ['class' => 'btn btn-sm btn-primary'])],
         ],
     ]) ?>
 </section>

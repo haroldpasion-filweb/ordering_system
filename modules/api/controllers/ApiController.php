@@ -52,7 +52,7 @@ abstract class ApiController extends Controller
                 'cors' => [
                     'Origin' => Yii::$app->params['apiCorsOrigins'] ?? ['*'],
                     'Access-Control-Request-Method' => ['GET', 'POST', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'],
-                    'Access-Control-Request-Headers' => ['Authorization', 'Content-Type'],
+                    'Access-Control-Request-Headers' => ['Authorization', 'Content-Type', 'X-Cafebara-Client'],
                     'Access-Control-Max-Age' => 86400,
                 ],
             ],

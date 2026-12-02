@@ -40,10 +40,13 @@ final class ActivityLogCest
             'user_id' => $user->getPrimaryKey(),
             'event' => ActivityLog::LOGIN,
         ])->count());
-        $I->assertSame('site/login', ActivityLog::findOne([
+        $loginLog = ActivityLog::findOne([
             'user_id' => $user->getPrimaryKey(),
             'event' => ActivityLog::LOGIN,
-        ])->route);
+        ]);
+        $I->assertNotNull($loginLog);
+        $I->assertSame('site/login', $loginLog->route);
+        $I->assertSame('web', $loginLog->source ?? 'web');
 
         $I->amOnRoute('site/profile', ['secret' => 'not-stored']);
         $I->seeResponseCodeIs(200);
@@ -64,10 +67,12 @@ final class ActivityLogCest
             'user_id' => $user->getPrimaryKey(),
             'event' => ActivityLog::LOGOUT,
         ])->count());
-        $I->assertSame('site/logout', ActivityLog::findOne([
+        $logoutLog = ActivityLog::findOne([
             'user_id' => $user->getPrimaryKey(),
             'event' => ActivityLog::LOGOUT,
-        ])->route);
+        ]);
+        $I->assertNotNull($logoutLog);
+        $I->assertSame('site/logout', $logoutLog->route);
     }
 
     public function activityPageIsAdminOnlyAndSidebarGroupsStartOpen(FunctionalTester $I): void
