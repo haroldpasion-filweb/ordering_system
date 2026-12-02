@@ -8,6 +8,7 @@ use app\models\Notification;
 use app\models\Order;
 use app\services\Navigation;
 use app\services\OrderAccessPolicy;
+use app\services\OrderBoardService;
 use app\services\ShoppingCart;
 
 use yii\helpers\Html;
@@ -18,6 +19,7 @@ $isCustomer = $can('customer.access') && !$can('staff.access') && !$can('admin.a
 $sidebarCartCount = $can('cart.index') ? (int) (new ShoppingCart())->summary()['count'] : 0;
 $sidebarUnreadCount = 0;
 $sidebarOrderCount = 0;
+$sidebarBoardCount = 0;
 $sidebarFavoriteCount = 0;
 $sidebarLowStockCount = 0;
 if ($can('notification.index')) {
@@ -38,6 +40,13 @@ if ($can('order.index')) {
     $sidebarOrderCount = (int) $orderQuery
         ->andWhere(['not in', 'status', [Order::STATUS_COMPLETED, Order::STATUS_CANCELLED]])
         ->count();
+}
+if ($can('order.board') || $can('customer.access')) {
+    $board = new OrderBoardService(
+        (int) Yii::$app->user->id,
+        OrderAccessPolicy::canViewAllOrders($can('admin.access'), $can('staff.access')),
+    );
+    $sidebarBoardCount = array_sum($board->statusCounts());
 }
 if ($can('favorite.index')) {
     $sidebarFavoriteCount = (int) Favorite::find()->where(['user_id' => (int) Yii::$app->user->id])->count();
@@ -106,6 +115,7 @@ $navGroups = [
                 'visible' => $can('order.board') || $can('customer.access'),
                 'route' => Navigation::url(Navigation::KITCHEN_BOARD),
                 'active' => str_starts_with($currentRoute, 'kitchen/'),
+                'badge' => $sidebarBoardCount,
             ],
             [
                 'label' => $isCustomer ? 'My cart' : 'Cart',
@@ -144,6 +154,8 @@ $navGroups = [
                 'visible' => ($isCustomer || $can('admin.access')) && $can('loyalty.view'),
                 'route' => Navigation::url(Navigation::REWARDS),
                 'active' => str_starts_with($currentRoute, 'loyalty/'),
+                'rewardBadge' => true,
+                'badge' => $this->params['redeemableRewardCount'] ?? 0,
             ],
             [
                 'label' => 'Reward catalog',
@@ -278,9 +290,11 @@ $navGroups = [
                         <?php
                         $item = $visibleItems[0];
                         $badge = (int) ($item['badge'] ?? 0);
-                        $badgeMarkup = $badge > 0
+                        $badgeMarkup = !empty($item['rewardBadge'])
+                            ? Html::tag('span', (string) $badge, ['class' => 'badge rounded-pill text-bg-primary ms-1 sidebar-nav-badge', 'data-reward-count' => '', 'hidden' => $badge === 0, 'aria-label' => $badge . ' rewards available to redeem'])
+                            : ($badge > 0
                             ? Html::tag('span', (string) $badge, ['class' => 'badge rounded-pill text-bg-primary ms-1 sidebar-nav-badge'])
-                            : '';
+                            : '');
                         ?>
                         <li class="nav-item">
                             <?= Html::a(
@@ -304,9 +318,11 @@ $navGroups = [
                                 <?php foreach ($visibleItems as $item) : ?>
                                     <?php
                                     $badge = (int) ($item['badge'] ?? 0);
-                                    $badgeMarkup = $badge > 0
+                                    $badgeMarkup = !empty($item['rewardBadge'])
+                                        ? Html::tag('span', (string) $badge, ['class' => 'badge rounded-pill text-bg-primary ms-1 sidebar-nav-badge', 'data-reward-count' => '', 'hidden' => $badge === 0, 'aria-label' => $badge . ' rewards available to redeem'])
+                                        : ($badge > 0
                                         ? Html::tag('span', (string) $badge, ['class' => 'badge rounded-pill text-bg-primary ms-1 sidebar-nav-badge'])
-                                        : '';
+                                        : '');
                                     ?>
                                     <li class="nav-item">
                                         <?= Html::a(

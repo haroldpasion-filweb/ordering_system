@@ -13,6 +13,7 @@ use app\models\Product;
 use app\models\Reward;
 use app\models\User;
 use app\services\FavoriteService;
+use app\services\LoyaltyService;
 use app\services\NotificationService;
 use app\services\ReviewService;
 use app\tests\Support\FunctionalTester;
@@ -56,10 +57,17 @@ final class ApiCustomerCest
 
         $this->addToCart($I, 2);
         $I->assertSame(2, $this->json($I)['data']['count']);
+        $I->assertNull($this->json($I)['data']['lines'][0]['product']['image_url']);
+
+        $this->product->updateAttributes(['image_path' => 'uploads/cart-test.jpg']);
+        $I->sendAjaxGetRequest('/index.php?r=api/cart/index');
+        $I->seeResponseCodeIs(200);
+        $I->assertStringContainsString('uploads/cart-test.jpg', $this->json($I)['data']['lines'][0]['product']['image_url']);
 
         $I->sendAjaxRequest('PATCH', '/index.php?r=api/cart/update&id=' . $this->product->id, ['quantity' => 3]);
         $I->seeResponseCodeIs(200);
         $I->assertSame(3, $this->json($I)['data']['count']);
+        $I->assertStringContainsString('uploads/cart-test.jpg', $this->json($I)['data']['lines'][0]['product']['image_url']);
 
         $I->sendAjaxRequest('PATCH', '/index.php?r=api/cart/update&id=' . $this->product->id, ['quantity' => 0]);
         $I->seeResponseCodeIs(200);
@@ -173,13 +181,16 @@ final class ApiCustomerCest
     public function loyaltyAndRewardsUseExistingService(FunctionalTester $I): void
     {
         $I->assertTrue($this->points($I, $this->customer, 100));
+        $baseline = LoyaltyService::affordableRewardCount(100);
         $reward = $this->reward($I, 50);
+        $this->product->updateAttributes(['image_path' => 'uploads/reward-test.jpg']);
 
         $I->haveHttpHeader('Authorization', 'Bearer ' . $this->login($I, $this->customer->username));
 
         $I->sendAjaxGetRequest('/index.php?r=api/loyalty/index');
         $I->seeResponseCodeIs(200);
         $I->assertSame(100, $this->json($I)['data']['summary']['current']);
+        $I->assertSame($baseline + 1, $this->json($I)['data']['summary']['redeemable_rewards']);
 
         $I->sendAjaxGetRequest('/index.php?r=api/loyalty/transactions');
         $I->seeResponseCodeIs(200);
@@ -187,10 +198,17 @@ final class ApiCustomerCest
 
         $I->sendAjaxGetRequest('/index.php?r=api/loyalty/rewards');
         $I->seeResponseCodeIs(200);
-        $I->assertNotEmpty(array_filter(
+        $matched = array_values(array_filter(
             $this->json($I)['data'],
             fn(array $row): bool => (int) $row['id'] === (int) $reward->id,
         ));
+        $I->assertNotEmpty($matched);
+        $I->assertStringContainsString('uploads/reward-test.jpg', (string) $matched[0]['product_image_url']);
+
+        $this->product->updateAttributes(['status' => Product::STATUS_INACTIVE]);
+        $I->sendAjaxGetRequest('/index.php?r=api/loyalty/index');
+        $I->assertSame($baseline, $this->json($I)['data']['summary']['redeemable_rewards']);
+        $this->product->updateAttributes(['status' => Product::STATUS_ACTIVE]);
 
         $I->sendAjaxPostRequest('/index.php?r=api/loyalty/redeem&id=' . $reward->id);
         $I->seeResponseCodeIs(201);

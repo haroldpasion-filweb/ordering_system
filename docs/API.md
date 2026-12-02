@@ -95,14 +95,14 @@ default page size comes from the admin settings page size.
 | GET | `/api/orders?page={n}&status={status}` | bearer, `order.view` | Paginated orders, newest first; optional order status or `active` group filter. |
 | GET | `/api/orders/{id}` | bearer, `order.view` | One order with items. |
 | POST | `/api/orders/{id}/cancel` | bearer, `order.cancel` | Cancel a cancellable order. |
-| GET | `/api/cart` | bearer, `cart.index` | Current cart lines, subtotals and count. |
+| GET | `/api/cart` | bearer, `cart.index` | Current cart lines with nullable product `image_url`, subtotals and count. Cart mutations return the same summary. |
 | POST | `/api/cart/items` | bearer, `cart.add` | Add `{product_id, quantity}` to the cart. |
 | PATCH | `/api/cart/items/{id}` | bearer, `cart.update` | Set quantity; `0` removes the line. |
 | DELETE | `/api/cart/items/{id}` | bearer, `cart.remove` | Remove one cart line. |
 | DELETE | `/api/cart` | bearer, `cart.remove` | Empty the cart. |
-| GET | `/api/loyalty` | bearer, `loyalty.view` | Balance, lifetime totals and tier. |
+| GET | `/api/loyalty` | bearer, `loyalty.view` | Balance, lifetime totals, tier and `redeemable_rewards` count (zero without `loyalty.redeem`). |
 | GET | `/api/loyalty/transactions` | bearer, `loyalty.view` | Paginated caller-owned loyalty ledger. |
-| GET | `/api/rewards` | bearer, `loyalty.view` | Active rewards mapped to active products. |
+| GET | `/api/rewards` | bearer, `loyalty.view` | Active rewards mapped to active products, including nullable `product_image_url`. |
 | POST | `/api/rewards/{id}/redeem` | bearer, `loyalty.redeem` | Redeem points into a free pending order. |
 | GET | `/api/notifications` | bearer, `notification.index` | Paginated inbox with `q`, `read`, `category`, `status`, `sort`. |
 | GET | `/api/notifications/unread-count` | bearer, `notification.index` | Unread count for the caller. |

@@ -17,7 +17,7 @@ config: [Navigation::REWARDS]
 connections: []
 hubs:
   - hub-theme: Progress panel uses bg-body-tertiary so its caption follows the active color mode.
-updated: 2026-11-29
+updated: 2026-12-02
 ---
 
 # Loyalty progress panel
@@ -66,6 +66,7 @@ The focused test checks the view no longer uses `bg-light text-dark` and uses th
 
 ## Changelog
 
+- 2026-12-02 (feat, local): visible rewards summary stayed stale -> page rendered once -> refresh the content without replacing open confirmations. Test: rewards-live.js
 - 2026-11-29 (docs, local): rewards copy promised only floor points -> service now adds a random bonus -> page explains the 1-5 bonus. Test: LoyaltyCest
 - 2026-11-27 (feat, local): reward cards used a generic gift icon -> view never read the mapped product image -> cards show the product photo with a cup fallback. Test: RewardRedemptionTest
 - 2026-11-27 (feat, local): cards hid linked product and showed redeem to unauthorized users -> no image/permission guard -> show menu treat and gate button. Test: RewardRedemptionTest

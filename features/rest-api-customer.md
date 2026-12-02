@@ -42,7 +42,7 @@ connections:
   - notification-navigation: notification list and single-row actions reuse Notification::visibleTo.
   - cart-quantity: cart writes reuse ShoppingCart add, update, remove and clear.
 hubs: []
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Customer Self-Service REST API
@@ -73,9 +73,9 @@ favorites and reviews through JSON endpoints. Profile updates accept optional mu
 | PATCH /api/cart/items/{id} | `CartController::actionUpdate` | bearer, cart.update | Quantity 0 removes the line. |
 | DELETE /api/cart/items/{id} | `CartController::actionRemove` | bearer, cart.remove | Removes one line. |
 | DELETE /api/cart | `CartController::actionClear` | bearer, cart.remove | Empties the cart. |
-| GET /api/loyalty | `LoyaltyController::actionIndex` | bearer, loyalty.view | Current balance, lifetime totals and tier. |
+| GET /api/loyalty | `LoyaltyController::actionIndex` | bearer, loyalty.view | Current balance, lifetime totals, tier and affordable reward count. |
 | GET /api/loyalty/transactions | `LoyaltyController::actionTransactions` | bearer, loyalty.view | Paginated caller-owned ledger. |
-| GET /api/rewards | `LoyaltyController::actionRewards` | bearer, loyalty.view | Redeemable active rewards. |
+| GET /api/rewards | `LoyaltyController::actionRewards` | bearer, loyalty.view | Active rewards and mapped product image URLs. |
 | POST /api/rewards/{id}/redeem | `LoyaltyController::actionRedeem` | bearer, loyalty.redeem | Calls `LoyaltyService::redeem`. |
 | GET /api/notifications | `NotificationController::actionIndex` | bearer, notification.index | Paginated, owner-scoped inbox. |
 | GET /api/notifications/unread-count | `NotificationController::actionUnreadCount` | bearer, notification.index | Returns `{"count": int}`. |
@@ -102,7 +102,7 @@ favorites and reviews through JSON endpoints. Profile updates accept optional mu
 2. `AccessControl` checks the endpoint's RBAC permission against the token identity; account settings require only `@`.
 3. Profile, password and deactivation actions reuse the website's form rules; profile applies optional `UserImageService` image and saves to the token owner.
 4. Password change and deactivation call `ApiToken::revokeAllForUser`; logout still revokes one token.
-5. Cart actions call `ShoppingCart::add`, `update`, `remove` or `clear`, then return `summary()`.
+5. Cart actions call `ShoppingCart::add`, `update`, `remove` or `clear`, then return `summary()` with product image URLs.
 6. The customer summary scopes `Order` and `FavoriteService` reads to the token owner.
 7. Loyalty reads call `LoyaltyService::summary` and scoped ledger queries; redeem calls `LoyaltyService::redeem`.
 8. Notification actions scope rows with `Notification::visibleTo` before count, single read or delete; read-all follows the web user-id rule.
@@ -129,6 +129,8 @@ favorites and reviews through JSON endpoints. Profile updates accept optional mu
 
 ## Changelog
 
+- 2026-12-02 (feat, local): cart images were unavailable to mobile -> summary omitted image_url -> serialize each product URL. Test: cartEndpointsReuseShoppingCart
+- 2026-12-02 (feat, local): mobile rewards lacked images and count -> API omitted both -> expose product_image_url and permission-gated count. Test: ApiCustomerCest
 - 2026-12-01 (fix, local): favorite images missing -> product payload omitted image_url -> include the product image URL. Test: ApiCustomerCest::favoritesAreOwnerScopedAndStaffIsForbidden
 - 2026-12-01 (feat, local): profile API had no image field -> added optional multipart `imageFile`, `image_url` in profile payload, and POST/PATCH multipart support. Test: php -l AuthController
 - 2026-11-30 (fix, local): order status chips could miss older orders -> REST had no status filter -> added `orderListFiltersByStatus` to ApiCustomerCest. Test: ApiCustomerCest

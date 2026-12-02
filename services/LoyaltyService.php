@@ -76,6 +76,11 @@ final class LoyaltyService
             ->sum('points');
     }
 
+    public static function affordableRewardCount(int $balance): int
+    {
+        return (int) Reward::availableQuery()->andWhere(['<=', 'reward.point_cost', $balance])->count();
+    }
+
     public static function lifetimeEarned(int $userId): int
     {
         return (int) LoyaltyPointTransaction::find()

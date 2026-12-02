@@ -20,7 +20,8 @@ class UserSeeder
     {
         $records = [
             ['seed_admin', 'seed.admin@cafebara.test', 'Seed Admin', 'admin'],
-            ['seed_staff', 'seed.staff@cafebara.test', 'Seed Staff', 'staff'],
+            ['seed_admin2', 'seed.admin2@cafebara.test', 'Seed Admin 2', 'admin'],
+                        ['seed_staff', 'seed.staff@cafebara.test', 'Seed Staff', 'staff'],
             ['seed_customer', 'seed.customer@cafebara.test', 'Seed Customer', 'customer'],
         ];
         $added = 0;

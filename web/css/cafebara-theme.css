@@ -578,6 +578,7 @@ body.confirm-modal-open .modal-backdrop {
 .product-order-unit-price {
     color: var(--cafebara-brown);
     font-variant-numeric: tabular-nums;
+    margin-bottom: .5rem;
 }
 
 .product-editor-card {

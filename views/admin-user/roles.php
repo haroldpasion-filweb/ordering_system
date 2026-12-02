@@ -21,12 +21,7 @@ $viewDependenciesJson = json_encode(
     JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT,
 );
 $auth = Yii::$app->authManager;
-$defaultRolePermissions = [];
-foreach (['customer', 'staff', 'admin'] as $defaultRole) {
-    if ($auth->getRole($defaultRole) !== null) {
-        $defaultRolePermissions[$defaultRole] = array_keys($auth->getChildren($defaultRole));
-    }
-}
+$defaultRolePermissions = RbacPermissionPolicy::defaultRolePermissions(array_keys($auth->getPermissions()));
 $defaultRolePermissionsJson = json_encode(
     $defaultRolePermissions,
     JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT,
@@ -236,6 +231,7 @@ uksort($permissionGroups, static function (string $left, string $right) use ($mo
         <=> ($rightPosition === false ? PHP_INT_MAX : $rightPosition);
 });
 $roleList = array_values($roles);
+usort($roleList, static fn($left, $right): int => ($right->name === 'customer') <=> ($left->name === 'customer'));
 $builtInRoles = ['admin', 'staff', 'customer'];
 $roleChildren = [];
 $roleUserCounts = [];
@@ -334,6 +330,10 @@ $auditName = static fn(?int $id): string => $id === null ? '—' : ($auditNames[
             <p class="mb-0 text-body-secondary">
                 Tick the permissions a role needs, then save changes.
             </p>
+            <p class="mb-0 text-body-secondary small">
+                Customer permissions apply to both the web and mobile app. The mobile app is designed for customers;
+                permissions from other assigned roles also apply.
+            </p>
         </div>
         <?= Html::submitButton('Save changes', [
             'form' => 'role-matrix-form',
@@ -357,6 +357,11 @@ $auditName = static fn(?int $id): string => $id === null ? '—' : ($auditNames[
                             role="tab" aria-controls="role-pane-<?= $index ?>"
                             aria-selected="<?= $index === 0 ? 'true' : 'false' ?>">
                             <?= Html::encode($role->name) ?>
+                            <?php if ($role->name === 'customer') : ?>
+                                <span class="ms-1 badge text-bg-primary">Web + mobile</span>
+                            <?php elseif (!in_array($role->name, $builtInRoles, true)) : ?>
+                                <span class="ms-1 badge text-bg-secondary">Custom</span>
+                            <?php endif; ?>
                             <span class="ms-1 badge text-bg-secondary"><?= $roleUserCounts[$role->name] ?></span>
                         </button>
                     </li>
@@ -395,7 +400,7 @@ $auditName = static fn(?int $id): string => $id === null ? '—' : ($auditNames[
                             </div>
                             <?php if ($defaultRolePermissions !== []) : ?>
                                 <div class="d-flex flex-wrap gap-2 align-items-center">
-                                    <span class="text-body-secondary small">Apply defaults:</span>
+                                    <span class="text-body-secondary small">Apply defaults (save to confirm):</span>
                                     <?php foreach (array_keys($defaultRolePermissions) as $defaultName) : ?>
                                         <div class="mb-0 form-check form-check-inline">
                                             <input type="checkbox" class="form-check-input"

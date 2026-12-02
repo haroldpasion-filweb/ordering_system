@@ -8,6 +8,16 @@ use Codeception\Test\Unit;
 
 final class RoleNavigationTest extends Unit
 {
+    public function testKitchenBadgeUsesBoardScopeWithoutRequiringOrderIndex(): void
+    {
+        $sidebar = (string) file_get_contents(dirname(__DIR__, 3) . '/views/layouts/_sidebar.php');
+
+        self::assertStringContainsString("if (\$can('order.board') || \$can('customer.access'))", $sidebar);
+        self::assertStringContainsString('OrderAccessPolicy::canViewAllOrders($can(\'admin.access\'), $can(\'staff.access\'))', $sidebar);
+        self::assertStringContainsString('array_sum($board->statusCounts())', $sidebar);
+        self::assertStringContainsString("'badge' => \$sidebarBoardCount", $sidebar);
+    }
+
     public function testHeaderShowsLoyaltyToCustomersAndAdminsButNotStaff(): void
     {
         $header = (string) file_get_contents(dirname(__DIR__, 3) . '/views/layouts/_header.php');

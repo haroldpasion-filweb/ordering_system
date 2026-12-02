@@ -8,7 +8,6 @@ use app\services\Navigation;
 
 
 use app\models\LoyaltyPointTransaction;
-use app\models\Product;
 use app\models\Reward;
 use app\services\LoyaltyService;
 use Yii;
@@ -29,7 +28,7 @@ class LoyaltyController extends Controller
             'access' => [
                 'class' => AccessControl::class,
                 'rules' => [
-                    ['allow' => true, 'actions' => ['index'], 'roles' => ['loyalty.view']],
+                    ['allow' => true, 'actions' => ['index', 'live'], 'roles' => ['loyalty.view']],
                     ['allow' => true, 'actions' => ['redeem'], 'roles' => ['loyalty.redeem']],
                 ],
             ],
@@ -44,12 +43,33 @@ class LoyaltyController extends Controller
     {
         $userId = (int) Yii::$app->user->id;
 
-        return $this->render('index', [
-            'summary' => LoyaltyService::summary($userId),
-            'rewards' => Reward::find()
-                ->innerJoin(['p' => '{{%products}}'], 'p.id = reward.product_id')
-                ->where(['reward.status' => Reward::STATUS_ACTIVE])
-                ->andWhere(['p.status' => Product::STATUS_ACTIVE])
+        return $this->render('index', $this->viewData($userId, LoyaltyService::summary($userId)));
+    }
+
+    public function actionLive(): array
+    {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        $userId = (int) Yii::$app->user->id;
+        $summary = LoyaltyService::summary($userId);
+        $result = [
+            'count' => Yii::$app->user->can('loyalty.redeem')
+                ? LoyaltyService::affordableRewardCount($summary['current'])
+                : 0,
+            'summary' => $summary + ['tier_label' => LoyaltyService::tierLabel($summary['tier'])],
+        ];
+        if (Yii::$app->request->get('content') === '1') {
+            $result['html'] = $this->renderPartial('index', $this->viewData($userId, $summary));
+        }
+
+        return $result;
+    }
+
+    private function viewData(int $userId, array $summary): array
+    {
+        return [
+            'summary' => $summary,
+            'rewards' => Reward::availableQuery()
+                ->with('product')
                 ->orderBy(['reward.point_cost' => SORT_ASC, 'reward.name' => SORT_ASC])
                 ->all(),
             'recentTransactions' => LoyaltyService::recentTransactions($userId, 8),
@@ -61,7 +81,7 @@ class LoyaltyController extends Controller
                 ->orderBy(['created_at' => SORT_DESC, 'id' => SORT_DESC])
                 ->limit(8)
                 ->all(),
-        ]);
+        ];
     }
 
     public function actionRedeem(int $id): Response

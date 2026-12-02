@@ -63,6 +63,7 @@ final class Navigation
     public const INVENTORY_DELETE = 'inventory.delete';
 
     public const REWARDS = 'loyalty.index';
+    public const REWARDS_LIVE = 'loyalty.live';
     public const REWARD_REDEEM = 'loyalty.redeem';
     public const REWARD_INDEX = 'reward.index';
     public const REWARD_CREATE = 'reward.create';
@@ -167,6 +168,7 @@ final class Navigation
         self::INVENTORY_DELETE => ['route' => 'inventory/delete', 'pattern' => 'sales/inventory/<id:\d+>/delete'],
 
         self::REWARDS => ['route' => 'loyalty/index', 'pattern' => 'rewards'],
+        self::REWARDS_LIVE => ['route' => 'loyalty/live', 'pattern' => 'rewards/live'],
         self::REWARD_REDEEM => ['route' => 'loyalty/redeem', 'pattern' => 'rewards/<id:\d+>/redeem'],
         self::REWARD_INDEX => ['route' => 'reward/index', 'pattern' => 'admin/rewards'],
         self::REWARD_CREATE => ['route' => 'reward/create', 'pattern' => 'admin/rewards/create'],

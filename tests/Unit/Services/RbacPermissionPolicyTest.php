@@ -9,6 +9,33 @@ use Codeception\Test\Unit;
 
 final class RbacPermissionPolicyTest extends Unit
 {
+    public function testCustomerPresetRestoresCartWithoutUsingCurrentRolePermissions(): void
+    {
+        $available = [
+            'customer.access', 'cart.index', 'cart.add', 'cart.update', 'cart.remove', 'cart.checkout',
+            'admin.access',
+        ];
+        $presets = RbacPermissionPolicy::defaultRolePermissions($available);
+
+        self::assertSame(array_slice($available, 0, 6), $presets['customer']);
+        self::assertNotContains('admin.access', $presets['customer']);
+        self::assertSame($available, $presets['admin']);
+        self::assertSame(
+            ['customer.access'],
+            RbacPermissionPolicy::defaultRolePermissions(['customer.access', 'cart.add'])['customer'],
+        );
+    }
+
+    public function testStaffPresetExcludesCustomerCartAndFavoritePermissions(): void
+    {
+        $presets = RbacPermissionPolicy::defaultRolePermissions([
+            'staff.access', 'cart.index', 'cart.add', 'favorite.index', 'favorite.add',
+            'reward.index', 'reward.view', 'reward.delete',
+        ]);
+
+        self::assertSame(['staff.access', 'reward.index', 'reward.view'], $presets['staff']);
+    }
+
     public function testRemovingIndexOrViewRemovesDependentPermissions(): void
     {
         self::assertSame(
