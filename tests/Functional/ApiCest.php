@@ -157,6 +157,7 @@ final class ApiCest
         $I->assertSame([], $highlights['featured_products']);
         $I->assertSame($this->productId, $highlights['best_sellers'][0]['product_id']);
         $I->assertSame(2, $highlights['best_sellers'][0]['quantity']);
+        $I->assertSame($product->getImageUrl(), $highlights['best_sellers'][0]['image_url']);
     }
 
     public function orderCreateListCancelUsesSameServiceAsCheckout(FunctionalTester $I): void

@@ -54,11 +54,11 @@ final class NotificationCest
         $I->assertNotNull($otherNotification);
         $I->amLoggedInAs($users[0]);
         $I->amOnRoute('notification/index');
-        $I->see($orders[0]->order_number);
+        $I->see('Your order for Notification product has been confirmed.');
         $I->dontSee($orders[1]->order_number);
         $I->seeElement('[data-notification-link][aria-label="Notifications, 1 unread"][data-bs-toggle="dropdown"]');
         $I->seeElement('.cafebara-notification-menu');
-        $I->see($orders[0]->order_number, '[data-notification-item]');
+        $I->see('Your order for Notification product has been confirmed.', '[data-notification-item]');
         $I->seeElement('[data-notification-item] .badge.text-bg-primary');
         $I->dontSee('margin-right: 5px');
         $I->seeElement('[data-notification-item][href*="notification%2Fview"]');
@@ -66,7 +66,7 @@ final class NotificationCest
         $I->click('Mark as read');
         $I->seeElement('[data-notification-link][aria-label="Notifications"]');
         $I->dontSeeElement('[data-notification-item] .badge.text-bg-warning');
-        $I->dontSee($orders[0]->order_number, '[data-notification-item]');
+        $I->dontSee('Your order for Notification product has been confirmed.', '[data-notification-item]');
         $I->amOnRoute('notification/read', ['id' => $otherNotification->id]);
         $I->seeResponseCodeIs(405);
         $I->sendAjaxPostRequest('/index.php?r=notification%2Fread&id=' . $otherNotification->id);

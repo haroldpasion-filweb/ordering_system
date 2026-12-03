@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-
+use yii\helpers\Url;
 use app\models\Order;
 use app\services\Navigation;
 use app\services\OrderAccessPolicy;
@@ -30,7 +30,7 @@ $actionLabels = [
     Order::STATUS_PROCESSING => 'Mark ready',
     Order::STATUS_READY_FOR_PICKUP => 'Mark completed',
 ];
-$returnUrl = \yii\helpers\Url::to(Navigation::url(Navigation::KITCHEN_BOARD));
+$returnUrl = Url::to(Navigation::url(Navigation::KITCHEN_BOARD));
 $canView = Yii::$app->user->can('order.view') && (
     OrderAccessPolicy::canViewAllOrders(
         Yii::$app->user->can('admin.access'),

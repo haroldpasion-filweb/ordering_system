@@ -7,6 +7,7 @@ use app\services\Navigation;
 /** @var yii\web\View $this */
 
 use yii\helpers\Html;
+use yii\helpers\Url;
 
 $currentRoute = Yii::$app->controller->route;
 $navigationItems = [
@@ -62,6 +63,17 @@ $brand = Html::img(Yii::getAlias('@web/Cafebara_logo.png'), [
                 </ul>
 
                 <div class="d-flex flex-wrap gap-2 align-items-center cafebara-nav-actions">
+                    <?= Html::a(
+                        Html::tag('i', '', ['class' => 'bi bi-arrow-clockwise', 'aria-hidden' => 'true'])
+                            . Html::tag('span', 'Refresh', ['class' => 'cafebara-btn-label d-none d-lg-inline']),
+                        Url::current(),
+                        [
+                            'class' => 'btn btn-outline-primary cafebara-icon-btn',
+                            'encode' => false,
+                            'aria-label' => 'Refresh this page',
+                            'title' => 'Refresh this page',
+                        ],
+                    ) ?>
                     <?= $this->render('_theme_toggle') ?>
                     <?= $this->render('_cart_button') ?>
 

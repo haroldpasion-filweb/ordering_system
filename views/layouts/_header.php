@@ -6,6 +6,7 @@ use app\services\Navigation;
 
 use app\services\LoyaltyService;
 use yii\helpers\Html;
+use yii\helpers\Url;
 use yii\web\View;
 
 $canAccessDashboard = Yii::$app->user->can('admin.access')
@@ -88,6 +89,19 @@ $brand = Html::img(Yii::getAlias('@web/Cafebara_logo.png'), [
                     </li>
                 <?php else: ?>
                     <li class="nav-item">
+                        <?= Html::a(
+                            Html::tag('i', '', ['class' => 'bi bi-arrow-clockwise', 'aria-hidden' => 'true'])
+                                . Html::tag('span', 'Refresh', ['class' => 'cafebara-btn-label d-none d-lg-inline']),
+                            Url::current(),
+                            [
+                                'class' => 'btn btn-outline-primary cafebara-icon-btn',
+                                'encode' => false,
+                                'aria-label' => 'Refresh this page',
+                                'title' => 'Refresh this page',
+                            ],
+                        ) ?>
+                    </li>
+                    <li class="nav-item">
                         <?= $this->render('_theme_toggle') ?>
                     </li>
                     <li class="nav-item">
@@ -127,7 +141,7 @@ $brand = Html::img(Yii::getAlias('@web/Cafebara_logo.png'), [
                                     'aria-expanded' => 'false',
                                     'aria-label' => 'My rewards: ' . $loyalty['current']
                                         . ' points, ' . LoyaltyService::tierLabel($loyalty['tier']) . ' tier',
-                                    'data-rewards-live-url' => \yii\helpers\Url::to(Navigation::url(Navigation::REWARDS_LIVE)),
+                                    'data-rewards-live-url' => Url::to(Navigation::url(Navigation::REWARDS_LIVE)),
                                 ],
                             ) ?>
                             <ul class="dropdown-menu dropdown-menu-end cafebara-header-menu" data-bs-popper="static">

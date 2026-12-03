@@ -89,7 +89,7 @@ default page size comes from the admin settings page size.
 | POST | `/api/profile/deactivate` | bearer | Disable the account after password check; revokes all bearer tokens. |
 | GET | `/api/customer/summary` | bearer, `customer.access` | Order count, completed spend and favorite figures. |
 | GET | `/api/products` | public | Paginated active products, name ascending; `q`, `category_id`, `page`. |
-| GET | `/api/products/highlights` | public | Specials, featured products and top five best sellers. |
+| GET | `/api/products/highlights` | public | Specials, featured products and top five best sellers with nullable `image_url` on each best-seller row. |
 | GET | `/api/products/{id}` | public | One active product. |
 | GET | `/api/categories` | public | Paginated active categories. |
 | POST | `/api/orders` | bearer, `cart.checkout` | Place an order from explicit items. |

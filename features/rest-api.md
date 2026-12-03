@@ -36,7 +36,6 @@ files:
   - config/web.php
   - config/test.php
   - docs/API.md
-  - docs/cafebara-api.postman_collection.json
 tests:
   - tests/Functional/ApiCest.php
   - tests/Unit/Controllers/ApiCorsTest.php
@@ -89,7 +88,7 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 - logic: `ApiController` handles bearer auth, JSON errors and envelopes; `OrderCreateForm` and `RegisterForm` validate input; `RegistrationService::register` owns signup writes shared with the website.
 - data: `ApiToken` stores only hashed tokens with expiry/revocation; `Product::beforeSave` keeps highlight flags exclusive; `OrderService` and `OrderStatusService` own order writes.
 - presentation/output: `yii\rest\Serializer` renders JSON; no views.
-- config: `config/web.php` and `config/test.php` register the module; `config/params.php` supplies `apiCorsOrigins` from `API_CORS_ORIGINS`; `docs/API.md` and the Postman collection document it.
+- config: `config/web.php` and `config/test.php` register the module; `config/params.php` supplies `apiCorsOrigins` from `API_CORS_ORIGINS`; `docs/API.md` documents the endpoints.
 
 ## Flow
 
@@ -98,7 +97,7 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 3. `RegistrationService::register` creates an active user, applies `UserImageService` image when present, credits audit columns to itself and assigns `customer`; `actionRegister` issues token payload.
 4. `HttpBearerAuth` calls `User::findIdentityByAccessToken`, which resolves the token hash through `ApiToken::findActive`.
 5. `AccessControl` checks the endpoint's RBAC permission against the token identity.
-6. `ProductController` uses `ProductSearch::searchMenu` for the public catalog, `ReviewService::summaries` for card ratings and `Product::stockStatus` for availability; highlights reuse `ProductReportService::bestSellers`; every payload adds `category_name` with a `Cafébara menu` fallback.
+6. `ProductController` uses `ProductSearch::searchMenu` for the public catalog, `ReviewService::summaries` for card ratings and `Product::stockStatus` for availability; highlights reuse `ProductReportService::bestSellers` and add each best seller's `image_url`; every product payload adds `category_name` with a `Cafébara menu` fallback.
 7. `OrderCreateForm::validateItems` rejects malformed items before any write.
 8. `OrderController::actionCreate` delegates to `OrderService::create`, which snapshots prices and computes the total.
 9. `OrderController::actionIndex` scopes with `OrderAccessPolicy::scopeToOwner`, applies `status` before pagination; `actionView` scopes the same way.
@@ -114,7 +113,7 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 - Profile/register image upload is optional multipart `imageFile` (png/jpg/jpeg/webp/gif/avif, 3MB); browser `image_url` is session-protected; bearer clients fetch `/api/profile/image`.
 - `ApplicationSettings::pagination()` supplies the same page size for API and web lists; `ProductSearch::searchMenu($params, false)` keeps that list size.
 - Product/user image URLs carry `v=<updated_at>` so replaced images are not served from stale cache.
-- `category_name` and `stock_label` are presentation fields; the menu, highlights and detail payloads share the same serializer.
+- `category_name` and `stock_label` are presentation fields; best-seller rows also include `image_url` so mobile can render them without fetching a menu page.
 - Validation failures return 422 with field errors (registration reuses the web `RegisterForm` and `RegistrationService::register`); authentication failures return 401 and permission failures 403.
 - The checkout token from `ShoppingCart` is not an API credential and is never accepted as a bearer token.
 - Browser calls need an allowed `Origin`; `Cors` runs before `verbFilter`. Verb-specific rules miss `OPTIONS`, so generic fallbacks such as `api/notifications/<id>/read` keep preflight out of the 404 path.
@@ -126,6 +125,7 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 
 ## Changelog
 
+- 2026-12-03 (feat, local): mobile best sellers had no product photos -> highlights omitted image metadata -> include each product `image_url`. Test: ApiCest
 - 2026-12-03 (fix, local): API login actor missing -> token login lacked request identity -> capture actor. Test: ActivityLogCest::mobileLoginAndLogoutRecordTheTokenOwner
 - 2026-12-02 (fix, local): menu page "cannot reach server" on phone -> `GET api/products/highlights` had no verb-less rule, so the OPTIONS preflight 404'd -> added `api/products/highlights`. Test: ApiCorsTest
 - 2026-12-02 (fix, local): app requests failed CORS preflight -> client header was not allowed -> allow X-Cafebara-Client. Test: ApiCorsTest

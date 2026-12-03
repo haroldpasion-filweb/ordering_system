@@ -2,6 +2,7 @@
 
 use app\services\Navigation;
 use yii\helpers\Html;
+use yii\helpers\ArrayHelper;
 
 /** @var string $search */
 /** @var array $roles */
@@ -27,7 +28,7 @@ $sort = Yii::$app->request->get('sort');
         ], ['class' => 'form-select', 'aria-label' => 'User status']) ?>
     </div>
     <div class="col-12 col-md-auto">
-        <?= Html::dropDownList('role', $model->roleFilter, ['' => 'All roles'] + \yii\helpers\ArrayHelper::map($roles, 'name', 'name'), [
+        <?= Html::dropDownList('role', $model->roleFilter, ['' => 'All roles'] + ArrayHelper::map($roles, 'name', 'name'), [
             'class' => 'form-select',
             'aria-label' => 'User role',
         ]) ?>
