@@ -71,7 +71,7 @@ $dashboardRouteName = ltrim($dashboardRoute[0], '/');
 $navGroups = [
     [
         'label' => $isCustomer ? 'Menu' : 'Catalog',
-        'icon' => $isCustomer ? 'bi-cup-hot' : 'bi-collection',
+        'icon' => $isCustomer ? 'bi-egg-fried' : 'bi-collection',
         'items' => [
             [
                 'label' => $isCustomer ? 'Browse menu' : 'Products',
@@ -99,7 +99,7 @@ $navGroups = [
     ],
     [
         'label' => $isCustomer ? 'Your orders' : 'Sales',
-        'icon' => $isCustomer ? 'bi-receipt' : 'bi-cash-stack',
+        'icon' => $isCustomer ? 'bi-basket' : 'bi-cash-stack',
         'items' => [
             [
                 'label' => $isCustomer ? 'Orders' : 'Orders',
@@ -146,7 +146,7 @@ $navGroups = [
     ],
     [
         'label' => $isCustomer ? 'Your rewards' : 'Rewards',
-        'icon' => 'bi-gift',
+        'icon' => 'bi-ticket-detailed',
         'items' => [
             [
                 'label' => 'My rewards',
@@ -208,7 +208,7 @@ $navGroups = [
             ],
             [
                 'label' => 'Loyalty',
-                'icon' => 'bi-gift',
+                'icon' => 'bi-award',
                 'visible' => $can('reports.view') && $can('loyalty.report'),
                 'route' => Navigation::url(Navigation::REPORT_LOYALTY),
                 'active' => str_starts_with($currentRoute, 'report/loyalty'),
