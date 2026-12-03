@@ -9,6 +9,7 @@ use app\models\User;
 use Codeception\Test\Unit;
 use Yii;
 use yii\rbac\DbManager;
+use yii\web\UploadedFile;
 
 final class AdminUserRoleAssignmentTest extends Unit
 {
@@ -37,6 +38,55 @@ final class AdminUserRoleAssignmentTest extends Unit
 
         $target->refresh();
         self::assertSame($updatedAt, $target->updated_at);
+    }
+
+    public function testAdminUpdateUploadsAndPreservesProfileImage(): void
+    {
+        $suffix = bin2hex(random_bytes(4));
+        Yii::$app->set('authManager', DbManager::class);
+        $actor = $this->createUser('image_admin_' . $suffix);
+        $target = $this->createUser('image_user_' . $suffix);
+        Yii::$app->authManager->assign(Yii::$app->authManager->getRole('admin'), $actor->id);
+        Yii::$app->user->setIdentity($actor);
+        Yii::$app->request->setScriptUrl('/index.php');
+        Yii::$app->request->setBodyParams(['User' => [
+            'username' => $target->username,
+            'email' => $target->email,
+            'full_name' => 'Updated image user',
+            'status' => User::STATUS_ACTIVE,
+            'imageFile' => '',
+        ]]);
+
+        $image = dirname(__DIR__, 3) . '/web/Cafebara_logo.png';
+        $previousFiles = $_FILES;
+        try {
+            $_FILES = ['User' => [
+                'name' => ['imageFile' => 'photo.png'],
+                'type' => ['imageFile' => 'image/png'],
+                'tmp_name' => ['imageFile' => $image],
+                'error' => ['imageFile' => UPLOAD_ERR_OK],
+                'size' => ['imageFile' => filesize($image)],
+            ]];
+            UploadedFile::reset();
+            $controller = new AdminUserController('admin-user', Yii::$app);
+            Yii::$app->controller = $controller;
+            $controller->actionUpdate((int) $target->id);
+            $target->refresh();
+            self::assertSame('Updated image user', $target->full_name);
+            self::assertSame('photo.png', $target->image_name);
+            self::assertSame('image/png', $target->image_mime);
+            self::assertNotEmpty($target->image_data);
+
+            $_FILES = [];
+            UploadedFile::reset();
+            $controller->actionUpdate((int) $target->id);
+            $target->refresh();
+            self::assertSame('photo.png', $target->image_name);
+            self::assertNotEmpty($target->image_data);
+        } finally {
+            $_FILES = $previousFiles;
+            UploadedFile::reset();
+        }
     }
 
     private function createUser(string $username): User

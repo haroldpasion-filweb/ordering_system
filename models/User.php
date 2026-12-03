@@ -80,7 +80,8 @@ class User extends ActiveRecord implements IdentityInterface
     public function scenarios(): array
     {
         $scenarios = parent::scenarios();
-        $scenarios[self::SCENARIO_ADMIN_PROFILE_UPDATE] = ['username', 'email', 'full_name', 'status', 'imageFile'];
+        $scenarios[self::SCENARIO_DEFAULT][] = '!imageFile';
+        $scenarios[self::SCENARIO_ADMIN_PROFILE_UPDATE] = ['username', 'email', 'full_name', 'status', '!imageFile'];
 
         return $scenarios;
     }

@@ -86,8 +86,7 @@ $batchFormId = Yii::$app->user->can('cart.add') ? 'home-batch-cart' : null;
                     <p class="mb-3 text-body-secondary">
                         Download the application for additional points!
                     </p>
-                    <!-- Temporary as public menu nav but will change to actual app download link in the future -->
-                    <?= Html::a('Download App', Navigation::url(Navigation::MENU), ['class' => 'btn btn-outline-primary']) ?>
+                    <a href="https://github.com/hpasionaccessgov/ordering-mobile/releases" class="btn btn-outline-primary" target="_blank" rel="noopener noreferrer">Download App</a>
                 </div>
             </section>
         </div>

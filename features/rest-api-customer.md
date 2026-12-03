@@ -35,6 +35,7 @@ files:
 tests:
   - tests/Functional/ApiCustomerCest.php
   - tests/Functional/PushNotificationCest.php
+  - tests/Unit/Models/UserImageUploadTest.php
 data: [device_token, api_tokens, shopping-cart, loyalty_point_transactions, notifications, favorites, product_reviews, users.image_data]
 config: [ApplicationSettings::pagination]
 connections:
@@ -124,7 +125,7 @@ favorites and reviews through JSON endpoints. Profile updates accept optional mu
 - Guests read reviews without `eligible_orders`; `customer_name` and `order_number` are display labels from joined relations.
 - Quantity 0 in `PATCH /api/cart/items/{id}` deletes the line; invalid quantities return 422.
 - Password change and deactivation revoke every bearer token; clients must sign in again.
-- Profile image upload is optional multipart `imageFile`; response includes `image_url`; PATCH and POST accepted for multipart clients.
+- Profile image upload is optional multipart `imageFile`; response includes `image_url`; PATCH and POST accepted for multipart clients. `ProfileForm` validates the uploaded file without mass-assigning the hidden string field.
 - Verb-specific routes need a generic URL rule for `OPTIONS`; `POST /notifications/{id}/read` had none, so mobile mark-read failed preflight until `api/notifications/<id>/read` was added.
 
 ## Tests
@@ -135,6 +136,7 @@ favorites and reviews through JSON endpoints. Profile updates accept optional mu
 - 2026-12-04 (feat, local): pushes had no retry or test seam -> single attempt, untestable -> bounded retry (3 attempts, 429/5xx/network) and injectable transport; rewards payload gains expires_at. Test: PushNotificationCest
 - 2026-12-04 (feat, local): mobile screens and pushes were unlogged/unsent -> no report or device route -> add allow-listed POST /activity, POST /devices and FCM sender hooked into NotificationService. Test: ApiCustomerCest::deviceTokensAreRegisteredPerUserAndPushIsSafeWithoutFirebase
 
+- 2026-12-03 (fix, local): profile image form could crash -> file field string was mass-assigned -> keep file validation while excluding mass assignment. Test: UserImageUploadTest
 - 2026-12-03 (fix, local): mobile audit actor and status missing -> login and explicit events lacked context -> capture it. Test: ApiCustomerCest::loyaltyAndRewardsUseExistingService
 - 2026-12-02 (feat, local): cart images were unavailable to mobile -> summary omitted image_url -> serialize each product URL. Test: cartEndpointsReuseShoppingCart
 - 2026-12-02 (feat, local): mobile rewards lacked images and count -> API omitted both -> expose product_image_url and permission-gated count. Test: ApiCustomerCest

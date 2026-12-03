@@ -39,6 +39,8 @@ files:
 tests:
   - tests/Functional/ApiCest.php
   - tests/Unit/Controllers/ApiCorsTest.php
+  - tests/Unit/Controllers/AdminUserRoleAssignmentTest.php
+  - tests/Unit/Models/UserImageUploadTest.php
   - tests/Unit/Models/UserTest.php
 data: [api_tokens, users.image_data]
 config: [ApplicationSettings::pagination, API_CORS_ORIGINS]
@@ -110,7 +112,7 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 - API requests use a stateless user component (`enableSession = false`, `loginUrl = null`) that is restored after the request; browser cookies do not authenticate API calls.
 - Guests can read the catalog, but every order endpoint requires a bearer token even if the browser has a session.
 - Staff/admin tokens can read all orders; customers are scoped to `user_id` by `OrderAccessPolicy`.
-- Profile/register image upload is optional multipart `imageFile` (png/jpg/jpeg/webp/gif/avif, 3MB); browser `image_url` is session-protected; bearer clients fetch `/api/profile/image`.
+- Profile/register image upload is optional multipart `imageFile` (png/jpg/jpeg/webp/gif/avif, 3MB); browser `image_url` is session-protected; bearer clients fetch `/api/profile/image`. User and registration models validate uploads without mass-assigning Yii's hidden string file field.
 - `ApplicationSettings::pagination()` supplies the same page size for API and web lists; `ProductSearch::searchMenu($params, false)` keeps that list size.
 - Product/user image URLs carry `v=<updated_at>` so replaced images are not served from stale cache.
 - `category_name` and `stock_label` are presentation fields; best-seller rows also include `image_url` so mobile can render them without fetching a menu page.
@@ -125,6 +127,7 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 
 ## Changelog
 
+- 2026-12-03 (fix, local): user image forms crashed -> hidden file field was assigned to UploadedFile -> exclude it from mass assignment but retain validation. Test: UserImageUploadTest, AdminUserRoleAssignmentTest::testAdminUpdateUploadsAndPreservesProfileImage
 - 2026-12-03 (feat, local): mobile best sellers had no product photos -> highlights omitted image metadata -> include each product `image_url`. Test: ApiCest
 - 2026-12-03 (fix, local): API login actor missing -> token login lacked request identity -> capture actor. Test: ActivityLogCest::mobileLoginAndLogoutRecordTheTokenOwner
 - 2026-12-02 (fix, local): menu page "cannot reach server" on phone -> `GET api/products/highlights` had no verb-less rule, so the OPTIONS preflight 404'd -> added `api/products/highlights`. Test: ApiCorsTest
