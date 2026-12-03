@@ -17,6 +17,12 @@ final class Module extends BaseModule
     {
         return [
             'POST api/contact' => 'api/contact/create',
+            'POST api/activity' => 'api/activity/create',
+            'POST api/devices' => 'api/device/register',
+            'POST api/devices/unregister' => 'api/device/unregister',
+            'api/devices' => 'api/device/register',
+            'api/devices/unregister' => 'api/device/unregister',
+            'api/activity' => 'api/activity/create',
             'POST api/login' => 'api/auth/login',
             'POST api/register' => 'api/auth/register',
             'POST api/logout' => 'api/auth/logout',

@@ -8,6 +8,19 @@ use yii\behaviors\BlameableBehavior;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
 
+/**
+ * @property int $id
+ * @property int|null $user_id
+ * @property string|null $username_snapshot
+ * @property string $event
+ * @property string|null $route
+ * @property int $created_at
+ * @property string $source
+ * @property string|null $method
+ * @property int|null $status_code
+ * @property string|null $summary
+ * @property-read User|null $user
+ */
 class ActivityLog extends ActiveRecord
 {
     public const VISIT = 'visit';
@@ -64,6 +77,15 @@ class ActivityLog extends ActiveRecord
     public function getUser(): ActiveQuery
     {
         return $this->hasOne(User::class, ['id' => 'user_id']);
+    }
+
+    public function actorLabel(): string
+    {
+        if ($this->username_snapshot !== null && $this->username_snapshot !== '') {
+            return $this->username_snapshot;
+        }
+        $user = $this->__get('user');
+        return $user instanceof User ? $user->username : 'Unknown';
     }
 
     public function eventLabel(): string

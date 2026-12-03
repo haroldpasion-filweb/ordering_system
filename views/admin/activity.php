@@ -27,7 +27,7 @@ $this->title = 'Activity logs';
         'dataProvider' => $dataProvider,
         'columns' => [
             ['attribute' => 'created_at', 'label' => 'Time', 'format' => 'datetime'],
-            ['label' => 'User', 'value' => static fn(ActivityLog $log): string => $log->user?->username ?? 'Deleted user'],
+            ['label' => 'User', 'value' => static fn(ActivityLog $log): string => $log->actorLabel()],
             ['attribute' => 'event', 'label' => 'Event', 'value' => static fn(ActivityLog $log): string => $log->eventLabel()],
             ['attribute' => 'source', 'value' => static fn(ActivityLog $log): string => strtoupper((string) ($log->source ?? 'web'))],
             ['attribute' => 'route', 'label' => 'Route'],

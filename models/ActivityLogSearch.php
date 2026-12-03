@@ -6,6 +6,8 @@ namespace app\models;
 
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
+use yii\db\Expression;
+use Yii;
 
 class ActivityLogSearch extends ActivityLog
 {
@@ -39,6 +41,12 @@ class ActivityLogSearch extends ActivityLog
             true,
             false,
         );
+        $actorSort = static function (string $direction): Expression {
+            $sql = Yii::$app->db->quoteSql(
+                'COALESCE({{%activity_log}}.[[username_snapshot]], (SELECT [[audit_user]].[[username]] FROM {{%users}} [[audit_user]] WHERE [[audit_user]].[[id]] = {{%activity_log}}.[[user_id]]))'
+            );
+            return new Expression($sql . ' ' . $direction);
+        };
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
             'pagination' => ApplicationSettings::pagination(),
@@ -53,8 +61,8 @@ class ActivityLogSearch extends ActivityLog
                     'method',
                     'status_code',
                     'username' => [
-                        'asc' => [User::usernameSortExpression('{{%activity_log}}', 'user_id', SORT_ASC)],
-                        'desc' => [User::usernameSortExpression('{{%activity_log}}', 'user_id', SORT_DESC)],
+                        'asc' => [$actorSort('ASC')],
+                        'desc' => [$actorSort('DESC')],
                     ],
                 ],
                 'defaultOrder' => ['id' => SORT_DESC],
@@ -82,7 +90,10 @@ class ActivityLogSearch extends ActivityLog
         ])->andFilterWhere(['like', 'route', $this->route])
             ->andFilterWhere(['like', 'summary', $this->summary]);
         if ($this->username !== '') {
-            $query->andWhere(['user_id' => User::find()->select('id')->where(['like', 'username', $this->username])]);
+            $query->andWhere(['or',
+                ['like', 'username_snapshot', $this->username],
+                ['and', ['username_snapshot' => null], ['user_id' => User::find()->select('id')->where(['like', 'username', $this->username])]],
+            ]);
         }
         $this->filters->apply($query);
 

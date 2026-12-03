@@ -63,7 +63,9 @@ final class AuthController extends ApiController
             $this->fail(401, 'invalid_credentials', $message, ['credentials' => array_values($form->getFirstErrors())]);
         }
 
-        return $this->ok($this->tokenPayload($form->getUser()));
+        $user = $form->getUser();
+        ActivityLogger::setActorId($user->getId());
+        return $this->ok($this->tokenPayload($user));
     }
 
     public function actionRegister(): array

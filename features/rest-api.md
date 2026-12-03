@@ -47,7 +47,7 @@ connections:
   - rest-api-customer: sub-feature: customer self-service endpoints for cart, loyalty, rewards, notifications, favorites and reviews.
 hubs:
   - hub-navigation: API pretty routes live in Module::urlRules; Navigation owns only browser-facing patterns.
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # REST API
@@ -126,6 +126,7 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 
 ## Changelog
 
+- 2026-12-03 (fix, local): API login actor missing -> token login lacked request identity -> capture actor. Test: ActivityLogCest::mobileLoginAndLogoutRecordTheTokenOwner
 - 2026-12-02 (fix, local): menu page "cannot reach server" on phone -> `GET api/products/highlights` had no verb-less rule, so the OPTIONS preflight 404'd -> added `api/products/highlights`. Test: ApiCorsTest
 - 2026-12-02 (fix, local): app requests failed CORS preflight -> client header was not allowed -> allow X-Cafebara-Client. Test: ApiCorsTest
 - 2026-12-01 (fix, local): mobile photo failed -> browser image required a session -> add owner-only bearer image endpoint. Test: ApiCest::profileImageIsPrivateToTokenOwner
@@ -135,6 +136,3 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 - 2026-11-29 (fix, local): special products could also appear featured -> flags were trusted on save -> Product::beforeSave clears is_featured when is_special. Test: ProductTest
 - 2026-11-29 (feat, local): mobile detail had no category label -> payload omitted category -> eager-load categoryRecord and add category_name. Test: ApiCest::catalogIsPublicAndPaginated
 - 2026-11-28 (fix, local): notification preflight 404'd before Cors -> POST-only URL rule -> added generic read route for OPTIONS. Test: curl OPTIONS /api/notifications/9/read
-- 2026-11-28 (feat, local): account settings had no API -> profile, password and deactivation actions were web-only -> added bearer routes that reuse web forms and revoke tokens. Test: ApiCustomerCest
-- 2026-11-28 (feat, local): menu lacked web highlights -> no public flags or sales endpoint -> added GET /api/products/highlights. Test: ApiCest::productHighlightsExposeFlagsAndCompletedOrderSales
-- 2026-11-28 (docs, local): API contract had no customer summary or review eligibility -> documented both endpoints in docs/API.md. Test: ApiCustomerCest

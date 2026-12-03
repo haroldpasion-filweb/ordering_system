@@ -7,6 +7,7 @@ namespace app\services;
 use app\models\ActivityLog;
 use app\models\ApplicationSettings;
 use app\models\Notification;
+use app\models\User as UserModel;
 use Yii;
 use yii\base\ActionEvent;
 use yii\base\Application;
@@ -26,6 +27,7 @@ final class ActivityLogger implements BootstrapInterface
         'debug/default/view',
         'gii/default/index',
         'notification/unread-count',
+        'api/activity/create',
         'session/status',
         'session/activity',
     ];
@@ -33,18 +35,21 @@ final class ActivityLogger implements BootstrapInterface
     private static bool $handling = false;
     /** @var int|string|null Actor captured before API user restore; consumed by recordResponse. */
     private static int|string|null $actorId = null;
-    /** @var array<string,bool> Explicit records written this request; suppresses duplicate generic rows. */
-    private static array $explicitKeys = [];
+    private static ?string $actorName = null;
+    /** @var array<int, string> Pending explicit record IDs and request keys. */
+    private static array $pendingRecords = [];
 
     public static function clearRequestState(): void
     {
         self::$actorId = null;
-        self::$explicitKeys = [];
+        self::$actorName = null;
+        self::$pendingRecords = [];
     }
 
     public static function setActorId(int|string|null $userId): void
     {
         self::$actorId = $userId;
+        self::$actorName = $userId === null ? null : UserModel::findOne($userId)?->username;
     }
 
     public function bootstrap($app): void
@@ -64,10 +69,10 @@ final class ActivityLogger implements BootstrapInterface
             $route = $event->action->uniqueId;
         });
         $app->user->on(User::EVENT_AFTER_LOGIN, static function (UserEvent $event) use ($app): void {
-            self::record(ActivityLog::LOGIN, $event->identity->getId(), $app->controller?->route, 'POST', 200, self::source($app));
+            self::record(ActivityLog::LOGIN, $event->identity->getId(), $app->controller?->route);
         });
         $app->user->on(User::EVENT_AFTER_LOGOUT, static function (UserEvent $event) use ($app): void {
-            self::record(ActivityLog::LOGOUT, $event->identity->getId(), $app->controller?->route, 'POST', 200, self::source($app));
+            self::record(ActivityLog::LOGOUT, $event->identity->getId(), $app->controller?->route);
         });
 
         Event::on(Response::class, Response::EVENT_AFTER_SEND, static function (Event $event) use (&$route): void {
@@ -85,6 +90,18 @@ final class ActivityLogger implements BootstrapInterface
             return;
         }
         $request = Yii::$app->request;
+        $explicitKeys = [];
+        foreach (self::$pendingRecords as $id => $key) {
+            $updated = Yii::$app->db->createCommand()->update(
+                ActivityLog::tableName(),
+                ['status_code' => (int) $response->statusCode],
+                ['id' => $id],
+            )->execute();
+            if ($updated > 0) {
+                $explicitKeys[$key] = true;
+            }
+        }
+        self::$pendingRecords = [];
         $path = ltrim((string) $request->getPathInfo(), '/');
         $resolvedRoute = $route ?? (string) ($request->resolve()[0] ?? '');
         if ($resolvedRoute === '' && $path !== '') {
@@ -98,20 +115,26 @@ final class ActivityLogger implements BootstrapInterface
         $method = strtoupper((string) $request->getMethod());
         $status = (int) $response->statusCode;
         $actorId = self::$actorId;
+        $actorName = self::$actorName;
         self::$actorId = null;
-        $userId = $actorId ?? (Yii::$app->user->isGuest ? null : Yii::$app->user->id);
+        self::$actorName = null;
+        $userId = $source === 'web'
+            ? ($actorId ?? (Yii::$app->user->isGuest ? null : Yii::$app->user->id))
+            : $actorId;
         $event = self::eventFor($resolvedRoute, $method, $response, $source, $userId);
 
         if ($event === null) {
             return;
         }
-        $key = self::explicitKey($resolvedRoute, $userId, $event);
-        if (isset(self::$explicitKeys[$key])) {
-            unset(self::$explicitKeys[$key]);
+        $key = self::explicitKey($resolvedRoute, $userId);
+        if ($status < 400
+            && in_array($event, [ActivityLog::ACTION_CREATE, ActivityLog::ACTION_UPDATE, ActivityLog::ACTION_DELETE], true)
+            && isset($explicitKeys[$key])
+        ) {
             return;
         }
 
-        self::record($event, $userId, $resolvedRoute, $method, $status, $source, self::summary($request));
+        self::record($event, $userId, $resolvedRoute, $method, $status, $source, self::summary($request), $actorName);
     }
 
     private static function shouldSkip(string $route, string $method, Response $response): bool
@@ -221,7 +244,7 @@ final class ActivityLogger implements BootstrapInterface
         }
         $days = (int) $value;
         $key = 'activity-log-retention-' . $days;
-        if (!Yii::$app->cache->add($key, true, 86400)) {
+        if (!Yii::$app->cache->add($key, true, 3600)) {
             return;
         }
         try {
@@ -240,7 +263,7 @@ final class ActivityLogger implements BootstrapInterface
         }
         $days = (int) $value;
         $key = 'notification-retention-' . $days;
-        if (!Yii::$app->cache->add($key, true, 86400)) {
+        if (!Yii::$app->cache->add($key, true, 3600)) {
             return;
         }
         try {
@@ -259,15 +282,25 @@ final class ActivityLogger implements BootstrapInterface
         ?int $statusCode = null,
         string $source = 'web',
         ?string $summary = null,
+        ?string $actorName = null,
     ): void {
         if (self::$handling) {
             return;
         }
-        self::$explicitKeys[self::explicitKey($route, $userId, $event)] = true;
         self::$handling = true;
         try {
+            $user = $userId === null ? null : UserModel::findOne($userId);
+            $actorName ??= $user?->username;
+            $userId = $user?->getId();
+            $requestRoute = null;
+            if (Yii::$app instanceof WebApplication && Yii::$app->controller !== null) {
+                $requestRoute = Yii::$app->controller->route;
+                $method ??= strtoupper((string) Yii::$app->request->getMethod());
+                $source = self::source(Yii::$app);
+            }
             Yii::$app->db->createCommand()->insert(ActivityLog::tableName(), [
                 'user_id' => $userId,
+                'username_snapshot' => $actorName,
                 'event' => $event,
                 'route' => $route,
                 'created_at' => time(),
@@ -276,13 +309,17 @@ final class ActivityLogger implements BootstrapInterface
                 'status_code' => $statusCode,
                 'summary' => $summary,
             ])->execute();
+            if ($statusCode === null && $requestRoute !== null) {
+                $id = (int) Yii::$app->db->getLastInsertID();
+                self::$pendingRecords[$id] = self::explicitKey($requestRoute, $userId);
+            }
         } finally {
             self::$handling = false;
         }
     }
 
-    private static function explicitKey(?string $route, int|string|null $userId, string $event): string
+    private static function explicitKey(?string $route, int|string|null $userId): string
     {
-        return ($route ?? '') . '|' . ($userId ?? 'null') . '|' . $event;
+        return ($route ?? '') . '|' . ($userId ?? 'null');
     }
 }

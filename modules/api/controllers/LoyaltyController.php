@@ -76,7 +76,7 @@ final class LoyaltyController extends ApiController
         ]);
 
         $rewards = array_map(
-            static fn(Reward $reward): array => $reward->toArray(['id', 'name', 'description', 'point_cost', 'product_id'])
+            static fn(Reward $reward): array => $reward->toArray(['id', 'name', 'description', 'point_cost', 'product_id', 'expires_at'])
                 + [
                     'product_name' => $reward->product?->name,
                     'product_image_url' => $reward->product?->getImageUrl(),

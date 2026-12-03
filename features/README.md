@@ -65,6 +65,7 @@ depends on or feeds; the reason for each link, entry points, flow, tests and got
 ## admin
 | slug | summary | links |
 |---|---|---|
+| activity-log | Audit web and API activity with retained actor and request details. | |
 
 ## staff
 | slug | summary | links |

@@ -19,5 +19,6 @@ return [
     'apiCorsOrigins' => array_values($apiCorsOrigins),
     'adminEmail' => $env('MAIL_ADMIN_ADDRESS', 'admin@example.com'),
     'senderEmail' => $env('MAIL_FROM_ADDRESS', 'noreply@example.com'),
+    'fcmServiceAccountFile' => $env('FCM_SERVICE_ACCOUNT_FILE', ''),
     'senderName' => $env('MAIL_FROM_NAME', 'Cafébara'),
 ];

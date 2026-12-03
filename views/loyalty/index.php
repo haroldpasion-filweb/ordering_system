@@ -119,6 +119,9 @@ $progress = max(0, min(100, $progress));
                             <h3 class="mt-3 mb-1 h5"><?= Html::encode($reward->name) ?></h3>
                             <p class="flex-grow-1 text-body-secondary small"><?= Html::encode($reward->description ?: 'A little something for your next visit.') ?></p>
                             <p class="small mb-0"><span class="fw-semibold">Menu treat:</span> <?= Html::encode($reward->product?->name ?? 'Not assigned') ?></p>
+                            <?php if ($reward->expires_at !== null) : ?>
+                                <p class="small mb-0 text-body-secondary">Available until <?= Yii::$app->formatter->asDatetime((int) $reward->expires_at) ?></p>
+                            <?php endif; ?>
                             <?php if (!Yii::$app->user->can('loyalty.redeem')) : ?>
                                 <button class="mt-3 btn btn-outline-secondary w-100" type="button" disabled>
                                     Redeeming not available

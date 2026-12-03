@@ -31,6 +31,16 @@ final class NotificationService
     public const TYPE_LOYALTY_REDEEMED = 'loyalty_redeemed';
     public const TYPE_LOYALTY_TIER_UP = 'loyalty_tier_up';
 
+    /** Customer-facing updates that are also pushed to the mobile app. */
+    private const PUSH_TYPES = [
+        self::TYPE_ORDER_STATUS,
+        self::TYPE_ORDER_CANCELLED,
+        self::TYPE_LOYALTY_EARNED,
+        self::TYPE_LOYALTY_REDEEMED,
+        self::TYPE_LOYALTY_TIER_UP,
+        self::TYPE_PRODUCT_CREATED,
+    ];
+
     public static function notifyAll(
         string $type,
         string $message,
@@ -109,6 +119,19 @@ final class NotificationService
                 ['user_id', 'type', 'message', 'target_route', 'target_id', 'created_at', 'category', 'order_id', 'status'],
                 $rows,
             )->execute();
+            if (in_array($type, self::PUSH_TYPES, true)) {
+                PushNotificationService::sendToUsers(
+                    array_column($rows, 0),
+                    'Cafébara',
+                    $message,
+                    array_filter([
+                        'type' => $type,
+                        'route' => $route,
+                        'target_id' => $targetId === null ? null : (string) $targetId,
+                        'order_id' => $orderId === null ? null : (string) $orderId,
+                    ], static fn(?string $value): bool => $value !== null),
+                );
+            }
         }
     }
 

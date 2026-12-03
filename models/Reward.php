@@ -18,6 +18,7 @@ use yii\db\ActiveRecord;
  * @property int $point_cost
  * @property int|null $product_id
  * @property int $status
+ * @property int|null $expires_at
  * @property int $created_at
  * @property int $updated_at
  */
@@ -35,7 +36,8 @@ class Reward extends ActiveRecord
     {
         return static::find()
             ->innerJoin(['p' => '{{%products}}'], 'p.id = reward.product_id')
-            ->where(['reward.status' => self::STATUS_ACTIVE, 'p.status' => Product::STATUS_ACTIVE]);
+            ->where(['reward.status' => self::STATUS_ACTIVE, 'p.status' => Product::STATUS_ACTIVE])
+            ->andWhere(['or', ['reward.expires_at' => null], ['>', 'reward.expires_at', time()]]);
     }
 
     public function behaviors(): array
@@ -56,6 +58,20 @@ class Reward extends ActiveRecord
             [['name'], 'unique'],
             [['description'], 'string'],
             [['description'], 'default', 'value' => null],
+            [['expires_at'], 'filter', 'filter' => static function (mixed $value): ?int {
+                if ($value === null || $value === '') {
+                    return null;
+                }
+                if (is_numeric($value)) {
+                    return (int) $value;
+                }
+                try {
+                    return (new \DateTimeImmutable((string) $value, new \DateTimeZone(\Yii::$app->formatter->timeZone)))->getTimestamp();
+                } catch (\Exception) {
+                    return null;
+                }
+            }],
+            [['expires_at'], 'integer'],
         ];
     }
 
@@ -68,6 +84,7 @@ class Reward extends ActiveRecord
             'point_cost' => 'Points required',
             'product_id' => 'Menu product',
             'status' => 'Status',
+            'expires_at' => 'Available until',
             'created_at' => 'Created at',
             'updated_at' => 'Updated at',
         ];
@@ -83,9 +100,15 @@ class Reward extends ActiveRecord
         return (int) $this->status === self::STATUS_ACTIVE;
     }
 
+    public function isExpired(): bool
+    {
+        return $this->expires_at !== null && (int) $this->expires_at <= time();
+    }
+
     public function isRedeemable(): bool
     {
         return $this->isActive()
+            && !$this->isExpired()
             && $this->product !== null
             && (int) $this->product->status === Product::STATUS_ACTIVE;
     }
