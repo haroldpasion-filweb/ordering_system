@@ -110,7 +110,7 @@ $navGroups = [
                 'badge' => $sidebarOrderCount,
             ],
             [
-                'label' => $isCustomer ? 'Track your order' : 'Kitchen board',
+                'label' => $isCustomer ? 'Track your order' : 'Board',
                 'icon' => 'bi-kanban',
                 'visible' => $can('order.board') || $can('customer.access'),
                 'route' => Navigation::url(Navigation::KITCHEN_BOARD),

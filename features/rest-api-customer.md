@@ -113,8 +113,9 @@ favorites and reviews through JSON endpoints. Profile updates accept optional mu
 
 ## Gotchas
 
-- Push is a no-op until `.env` `FCM_SERVICE_ACCOUNT_FILE` points to a Firebase service-account JSON; the app also needs `android/app/google-services.json`. Run the `device_token` migration first.
+- Push is a no-op until `.env` `FCM_SERVICE_ACCOUNT_FILE` points to a Firebase service-account JSON; the app also needs `android/app/google-services.json`. Run the `device_token` migration first. Web-request sends are capped (50 users/100 tokens, 1 attempt) and deferred to after response; CLI/worker sends keep retries.
 - `POST /api/activity` accepts only allow-listed screen names plus a numeric id, is limited to 60 reports a minute per user, and is excluded from the generic request log.
+- `POST /api/devices` and `POST /api/devices/unregister` require `notification.index` and are throttled per user (10/min).
 - The web checkout token is not accepted here; checkout remains `POST /api/orders`.
 - Staff/admin notification tokens can view all rows, but read-all only touches `user_id` rows like the web action; single-row actions still use `visibleTo`.
 - Staff lose favorite permissions; `favorite.*` failures return 403 as they do in the web UI.

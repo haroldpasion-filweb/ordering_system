@@ -64,6 +64,7 @@ Authorized administrators review recorded activity across web and API requests.
 - Username snapshots survive account deletion until activity-log retention removes the row.
 - Final request status is unavailable until the response is sent; non-request records may omit it.
 - Mobile screen views arrive from `POST /api/activity` (`ActivityController`) as `visit` rows with route `mobile/<screen>`; other mobile actions are logged server-side by the generic API handler.
+- Explicit records preserve a caller-provided source when the request is already in a web controller; actor snapshots are kept when a known name is provided even if the user row is gone.
 - Run the snapshot migration before deploying code that reads or writes the new column.
 
 ## Tests

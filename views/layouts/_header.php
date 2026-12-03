@@ -154,7 +154,7 @@ $brand = Html::img(Yii::getAlias('@web/Cafebara_logo.png'), [
                                 <li>
                                     <hr class="dropdown-divider">
                                 </li>
-                                <li><?= Html::a('Open My Rewards', Navigation::url(Navigation::REWARDS), ['class' => 'dropdown-item']) ?></li>
+                                <li><?= Html::a('Open My Rewards', Navigation::url(Navigation::REWARDS), ['class' => 'dropdown-item d-flex justify-content-center text-center']) ?></li>
                             </ul>
                         </li>
                     <?php endif; ?>

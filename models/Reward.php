@@ -58,7 +58,7 @@ class Reward extends ActiveRecord
             [['name'], 'unique'],
             [['description'], 'string'],
             [['description'], 'default', 'value' => null],
-            [['expires_at'], 'filter', 'filter' => static function (mixed $value): ?int {
+            [['expires_at'], 'filter', 'filter' => static function (mixed $value): int|string|null {
                 if ($value === null || $value === '') {
                     return null;
                 }
@@ -68,10 +68,10 @@ class Reward extends ActiveRecord
                 try {
                     return (new \DateTimeImmutable((string) $value, new \DateTimeZone(\Yii::$app->formatter->timeZone)))->getTimestamp();
                 } catch (\Exception) {
-                    return null;
+                    return 'invalid';
                 }
             }],
-            [['expires_at'], 'integer'],
+            [['expires_at'], 'integer', 'message' => 'Available until must be a valid date and time.'],
         ];
     }
 

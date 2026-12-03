@@ -14,6 +14,8 @@ use yii\web\Response;
 final class PushNotificationService
 {
     private const MAX_TOKENS_PER_USER = 5;
+    private const MAX_USERS_PER_SEND = 50;
+    private const MAX_TOKENS_PER_SEND = 100;
     private const TIMEOUT_SECONDS = 3;
     private const MAX_ATTEMPTS = 3;
     private const SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
@@ -64,6 +66,7 @@ final class PushNotificationService
         if ($userIds === [] || !self::isConfigured()) {
             return;
         }
+        $userIds = array_slice(array_values(array_unique(array_map('intval', $userIds))), 0, self::MAX_USERS_PER_SEND);
         $deliver = static function () use ($userIds, $title, $body, $data): void {
             try {
                 self::deliver($userIds, $title, $body, $data);
@@ -85,8 +88,12 @@ final class PushNotificationService
      */
     public static function deliver(array $userIds, string $title, string $body, array $data): void
     {
+        $ids = array_slice(array_values(array_unique(array_map('intval', $userIds))), 0, self::MAX_USERS_PER_SEND);
+        if ($ids === []) {
+            return;
+        }
         $tokens = Yii::$app->db->createCommand(
-            'SELECT token FROM {{%device_token}} WHERE user_id IN (' . implode(',', array_map('intval', $userIds)) . ') LIMIT 200',
+            'SELECT token FROM {{%device_token}} WHERE user_id IN (' . implode(',', $ids) . ') LIMIT ' . self::MAX_TOKENS_PER_SEND,
         )->queryColumn();
         if ($tokens === []) {
             return;
@@ -94,10 +101,11 @@ final class PushNotificationService
         $account = json_decode((string) file_get_contents((string) Yii::$app->params['fcmServiceAccountFile']), true, 512, JSON_THROW_ON_ERROR);
         $accessToken = self::accessToken($account);
         $url = 'https://fcm.googleapis.com/v1/projects/' . rawurlencode((string) $account['project_id']) . '/messages:send';
+        $maxAttempts = Yii::$app instanceof \yii\web\Application ? 1 : self::MAX_ATTEMPTS;
         foreach ($tokens as $token) {
             $status = 0;
             $response = '';
-            for ($attempt = 1; $attempt <= self::MAX_ATTEMPTS; $attempt++) {
+            for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
                 [$status, $response] = self::post($url, [
                     'message' => [
                         'token' => $token,
@@ -107,7 +115,7 @@ final class PushNotificationService
                     ],
                 ], ['Authorization: Bearer ' . $accessToken]);
                 $transient = $status === 0 || $status === 429 || $status >= 500;
-                if (!$transient || $attempt === self::MAX_ATTEMPTS) {
+                if (!$transient || $attempt === $maxAttempts) {
                     break;
                 }
                 usleep(self::$retryDelayMs * 1000 * $attempt);

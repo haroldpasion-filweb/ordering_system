@@ -1,6 +1,7 @@
 <?php
 
 use app\services\Navigation;
+
 /** @var yii\web\View $this */
 /** @var list<app\models\Product> $featuredProducts */
 /** @var list<app\models\Product> $specialProducts */
@@ -176,7 +177,7 @@ $loyalty = $loyalty ?? ['current' => 0, 'lifetimeEarned' => 0, 'lifetimeRedeemed
     <section class="mb-4 card cafebara-dashboard-card">
         <div class="d-flex flex-nowrap gap-2 card-header justify-content-between align-items-center">
             <h2 class="mb-0 h5">Your loyalty journey</h2>
-            <?= Html::a('Open My Rewards', Navigation::url(Navigation::REWARDS), ['class' => 'btn btn-outline-primary btn-sm ms-auto']) ?>
+            <?= Html::a('Open My Rewards', Navigation::url(Navigation::REWARDS), ['class' => 'btn btn-outline-primary btn-sm d-flex justify-content-center text-center']) ?>
         </div>
         <div class="card-body">
             <div class="row g-3 align-items-center text-center">

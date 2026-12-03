@@ -289,17 +289,26 @@ final class ActivityLogger implements BootstrapInterface
         }
         self::$handling = true;
         try {
-            $user = $userId === null ? null : UserModel::findOne($userId);
-            $actorName ??= $user?->username;
-            $userId = $user?->getId();
+            $resolvedUserId = null;
+            if ($userId !== null) {
+                if ($actorName === null) {
+                    $user = UserModel::find()->select(['id', 'username'])->where(['id' => $userId])->one();
+                    $actorName = $user?->username;
+                    $resolvedUserId = $user?->getId();
+                } else {
+                    $resolvedUserId = UserModel::find()->select('id')->where(['id' => $userId])->scalar() ?: null;
+                }
+            }
             $requestRoute = null;
             if (Yii::$app instanceof WebApplication && Yii::$app->controller !== null) {
                 $requestRoute = Yii::$app->controller->route;
                 $method ??= strtoupper((string) Yii::$app->request->getMethod());
-                $source = self::source(Yii::$app);
+                if ($source === 'web') {
+                    $source = self::source(Yii::$app);
+                }
             }
             Yii::$app->db->createCommand()->insert(ActivityLog::tableName(), [
-                'user_id' => $userId,
+                'user_id' => $resolvedUserId,
                 'username_snapshot' => $actorName,
                 'event' => $event,
                 'route' => $route,
@@ -311,7 +320,7 @@ final class ActivityLogger implements BootstrapInterface
             ])->execute();
             if ($statusCode === null && $requestRoute !== null) {
                 $id = (int) Yii::$app->db->getLastInsertID();
-                self::$pendingRecords[$id] = self::explicitKey($requestRoute, $userId);
+                self::$pendingRecords[$id] = self::explicitKey($requestRoute, $resolvedUserId);
             }
         } finally {
             self::$handling = false;
