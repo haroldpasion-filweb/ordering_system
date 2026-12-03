@@ -46,6 +46,17 @@ abstract class ApiController extends Controller
         Yii::$app->set('user', $tempUser);
     }
 
+    public function beforeAction($action): bool
+    {
+        if (!parent::beforeAction($action)) {
+            return false;
+        }
+        if (!Yii::$app->user->isGuest) {
+            ActivityLogger::setActorId(Yii::$app->user->id);
+        }
+        return true;
+    }
+
     public function behaviors(): array
     {
         $behaviors = parent::behaviors();

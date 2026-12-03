@@ -118,9 +118,10 @@ final class ActivityLogger implements BootstrapInterface
         $actorName = self::$actorName;
         self::$actorId = null;
         self::$actorName = null;
+        $resolvedIdentityId = Yii::$app->user->isGuest ? null : Yii::$app->user->id;
         $userId = $source === 'web'
-            ? ($actorId ?? (Yii::$app->user->isGuest ? null : Yii::$app->user->id))
-            : $actorId;
+            ? ($actorId ?? $resolvedIdentityId)
+            : ($actorId ?? $resolvedIdentityId);
         $event = self::eventFor($resolvedRoute, $method, $response, $source, $userId);
 
         if ($event === null) {
