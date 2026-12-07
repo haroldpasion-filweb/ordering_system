@@ -25,4 +25,17 @@ final class KitchenBoardTest extends Unit
 
         self::assertStringContainsString('class="kitchen-rail-body" tabindex="0"', $view);
     }
+
+    public function testBoardIncludesDisplayAndInteractiveControls(): void
+    {
+        $view = (string) file_get_contents(dirname(__DIR__, 3) . '/views/kitchen/index.php');
+        $css = (string) file_get_contents(dirname(__DIR__, 3) . '/web/css/cafebara-theme.css');
+
+        self::assertStringContainsString('data-kitchen-fullscreen', $view);
+        self::assertStringContainsString('TV display mode', $view);
+        self::assertStringContainsString('data-kitchen-search', $view);
+        self::assertStringContainsString('data-kitchen-autorefresh', $view);
+        self::assertStringContainsString('data-kitchen-filter', $view);
+        self::assertStringContainsString('.kitchen-board.is-display-mode', $css);
+    }
 }

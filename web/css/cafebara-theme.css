@@ -2547,6 +2547,53 @@ h6 {
     text-align: center;
 }
 
+
+/* Kitchen display mode / TV casting */
+.kitchen-board-header-side {
+    display: flex;
+    flex: 1 1 22rem;
+    flex-direction: column;
+    gap: .75rem;
+    align-items: flex-end;
+}
+.kitchen-board-mode {
+    margin-top: .25rem;
+    color: var(--kb-muted);
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+.kitchen-board-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
+    justify-content: flex-end;
+}
+.kitchen-board-search { min-width: min(100%, 15rem); }
+.kitchen-board-search .form-control {
+    border-color: var(--kb-line);
+    background: var(--kb-surface);
+    color: var(--kb-text);
+}
+.kitchen-board-filters { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.kitchen-board.is-display-mode { min-height: calc(100vh - 2rem); border-radius: 0; }
+.kitchen-display-body { min-height: 100vh; }
+.kitchen-display-main { min-height: 100vh; padding: .75rem; }
+.kitchen-display-main .kitchen-board { min-height: calc(100vh - 1.5rem); }
+.kitchen-display-main .kitchen-board-title { font-size: clamp(1.8rem, 3vw, 2.8rem); }
+.kitchen-display-main .kitchen-ticket-number { font-size: 1.1rem; }
+.kitchen-display-main .kitchen-ticket-item-name,
+.kitchen-display-main .kitchen-ticket-customer,
+.kitchen-display-main .kitchen-ticket-total { font-size: 1rem; }
+.kitchen-display-main .kitchen-rail-body { max-height: calc(100vh - 16rem); }
+.kitchen-rail-col[hidden], .kitchen-ticket[hidden], [data-rail-empty][hidden], [data-rail-filter-empty][hidden] { display: none !important; }
+@media (max-width: 991.98px) {
+    .kitchen-board-header-side { align-items: flex-start; }
+    .kitchen-board-actions { justify-content: flex-start; }
+}
+
 .kitchen-ticket {
     --kb-tone: var(--kb-pending);
     --kb-tint: var(--kb-pending-tint);

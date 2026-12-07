@@ -27,9 +27,10 @@ class KitchenController extends Controller
         ];
     }
 
-    public function actionIndex(): string
+    public function actionIndex(string|int|bool $display = false): string
     {
-        $this->layout = 'admin';
+        $isDisplay = filter_var($display, FILTER_VALIDATE_BOOL);
+        $this->layout = $isDisplay ? 'tv' : 'admin';
         $service = new OrderBoardService(
             (int) Yii::$app->user->id,
             OrderAccessPolicy::canViewAllOrders(
@@ -44,6 +45,7 @@ class KitchenController extends Controller
             'completedToday' => $service->completedToday(),
             'averagePreparationMinutes' => $service->averagePreparationMinutesToday(),
             'statuses' => $service->activeStatuses(),
+            'displayMode' => $isDisplay,
         ]);
     }
 }
