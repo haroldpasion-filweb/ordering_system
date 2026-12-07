@@ -35,12 +35,12 @@ final class ApiCorsTest extends Unit
         $headers = $cors->prepareHeaders([
             'Origin' => 'http://localhost',
             'Access-Control-Request-Method' => 'POST',
-            'Access-Control-Request-Headers' => 'authorization,content-type,x-cafebara-client,x-unlisted',
+            'Access-Control-Request-Headers' => 'authorization,content-type,x-cafebara-client,x-cafebara-app,x-unlisted',
         ]);
 
         self::assertSame('http://localhost', $headers['Access-Control-Allow-Origin']);
         self::assertSame(
-            'authorization, content-type, x-cafebara-client',
+            'authorization, content-type, x-cafebara-client, x-cafebara-app',
             strtolower($headers['Access-Control-Allow-Headers']),
         );
     }

@@ -9,6 +9,7 @@ use app\models\Order;
 use app\models\OrderItem;
 use app\models\Product;
 use app\models\User;
+use app\modules\api\models\ApiToken;
 use app\services\OrderService;
 use app\tests\Support\FunctionalTester;
 use Yii;
@@ -54,6 +55,71 @@ final class ApiCest
         $I->assertSame($this->customer->username, $profile['username']);
         $I->assertArrayNotHasKey('password_hash', $profile);
         $I->assertArrayNotHasKey('auth_key', $profile);
+    }
+
+    public function customerAppOnlyAcceptsCustomerAccounts(FunctionalTester $I): void
+    {
+        $suffix = bin2hex(random_bytes(4));
+        $staff = $this->createUser($I, 'api_staff_' . $suffix, 'staff' . $suffix, 'staff');
+        $admin = $this->createUser($I, 'api_admin_' . $suffix, 'admin' . $suffix, 'admin');
+        $unassigned = $this->createUser($I, 'api_none_' . $suffix, 'none' . $suffix, null);
+
+        $staffToken = $this->login($I, $staff->username);
+        $staffTokenCount = ApiToken::find()->where(['user_id' => $staff->id])->count();
+        $I->haveHttpHeader('X-Cafebara-App', 'customer');
+        foreach ([$staff, $admin, $unassigned] as $user) {
+            $I->sendAjaxPostRequest('/index.php?r=api/auth/login', [
+                'username' => $user->username,
+                'password' => $this->password,
+            ]);
+            $I->seeResponseCodeIs(403);
+            $I->assertSame('customer_only', $this->json($I)['error']['code']);
+        }
+        $I->assertSame($staffTokenCount, ApiToken::find()->where(['user_id' => $staff->id])->count());
+
+        $I->haveHttpHeader('Authorization', 'Bearer ' . $staffToken);
+        $I->sendAjaxGetRequest('/index.php?r=api/auth/profile');
+        $I->seeResponseCodeIs(401);
+        $I->assertSame('customer_only', $this->json($I)['error']['code']);
+        $I->sendAjaxGetRequest('/index.php?r=api/favorite/index');
+        $I->seeResponseCodeIs(401);
+        $I->assertSame('customer_only', $this->json($I)['error']['code']);
+        $I->sendAjaxGetRequest('/index.php?r=api/review/index&product_id=' . $this->productId);
+        $I->seeResponseCodeIs(401);
+        $I->sendAjaxGetRequest('/index.php?r=api/product/index');
+        $I->seeResponseCodeIs(200);
+
+        $I->haveHttpHeader('X-Cafebara-App', 'other');
+        $I->sendAjaxGetRequest('/index.php?r=api/auth/profile');
+        $I->seeResponseCodeIs(200);
+        $I->haveHttpHeader('X-Cafebara-App', 'customer');
+        $customerToken = $this->login($I, $this->customer->username);
+        $I->haveHttpHeader('Authorization', 'Bearer ' . $customerToken);
+        $I->sendAjaxGetRequest('/index.php?r=api/auth/profile');
+        $I->seeResponseCodeIs(200);
+
+        Yii::$app->authManager->assign(Yii::$app->authManager->getRole('staff'), $this->customer->id);
+        $I->sendAjaxGetRequest('/index.php?r=api/auth/profile');
+        $I->seeResponseCodeIs(401);
+        $I->assertSame('customer_only', $this->json($I)['error']['code']);
+    }
+
+    public function customerAppRegistrationReturnsUsableToken(FunctionalTester $I): void
+    {
+        $suffix = bin2hex(random_bytes(4));
+        $I->haveHttpHeader('X-Cafebara-App', 'customer');
+        $I->sendAjaxPostRequest('/index.php?r=api/auth/register', [
+            'username' => 'api_new_' . $suffix,
+            'email' => $suffix . '@register.test',
+            'fullName' => 'New customer',
+            'password' => 'CustomerTest123!',
+            'passwordConfirm' => 'CustomerTest123!',
+        ]);
+        $I->seeResponseCodeIs(200);
+        $I->haveHttpHeader('Authorization', 'Bearer ' . $this->json($I)['data']['token']);
+        $I->sendAjaxGetRequest('/index.php?r=api/auth/profile');
+        $I->seeResponseCodeIs(200);
+        $I->assertSame('api_new_' . $suffix, $this->json($I)['data']['username']);
     }
 
     public function unauthorizedRequestsAreRejected(FunctionalTester $I): void

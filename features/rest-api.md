@@ -48,7 +48,7 @@ connections:
   - rest-api-customer: sub-feature: customer self-service endpoints for cart, loyalty, rewards, notifications, favorites and reviews.
 hubs:
   - hub-navigation: API pretty routes live in Module::urlRules; Navigation owns only browser-facing patterns.
-updated: 2026-12-03
+updated: 2026-12-07
 ---
 
 # REST API
@@ -94,11 +94,11 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 
 ## Flow
 
-1. A client posts credentials to `/api/login`; `LoginForm::validate` applies the existing password and lockout checks.
+1. A client posts credentials to `/api/login`; `LoginForm::validate` checks them, and customer-app requests require an eligible customer role before token issuance.
 2. A client posts signup fields to `/api/register` (JSON or multipart); `RegisterForm` validates fields and optional `imageFile`.
 3. `RegistrationService::register` creates an active user, applies `UserImageService` image when present, credits audit columns to itself and assigns `customer`; `actionRegister` issues token payload.
 4. `HttpBearerAuth` calls `User::findIdentityByAccessToken`, which resolves the token hash through `ApiToken::findActive`.
-5. `AccessControl` checks the endpoint's RBAC permission against the token identity.
+5. `AccessControl` checks endpoint permissions; customer-app requests also verify the account role on protected requests.
 6. `ProductController` uses `ProductSearch::searchMenu` for the public catalog, `ReviewService::summaries` for card ratings and `Product::stockStatus` for availability; highlights reuse `ProductReportService::bestSellers` and add each best seller's `image_url`; every product payload adds `category_name` with a `Cafébara menu` fallback.
 7. `OrderCreateForm::validateItems` rejects malformed items before any write.
 8. `OrderController::actionCreate` delegates to `OrderService::create`, which snapshots prices and computes the total.
@@ -119,7 +119,8 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 - Validation failures return 422 with field errors (registration reuses the web `RegisterForm` and `RegistrationService::register`); authentication failures return 401 and permission failures 403.
 - The checkout token from `ShoppingCart` is not an API credential and is never accepted as a bearer token.
 - Browser calls need an allowed `Origin`; `Cors` runs before `verbFilter`. Verb-specific rules miss `OPTIONS`, so generic fallbacks such as `api/notifications/<id>/read` keep preflight out of the 404 path.
-- CORS allows `X-Cafebara-Client` alongside authorization and content type for mobile and browser requests.
+- CORS allows `X-Cafebara-Client` and `X-Cafebara-App`; the latter is client-supplied and is not a security boundary for the shared API.
+- Customer-app requests require an assigned customer role without staff/admin roles; requests without the app header retain existing API access.
 
 ## Tests
 
@@ -127,6 +128,7 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 
 ## Changelog
 
+- 2026-12-07 (fix, local): staff could sign in to customer app -> no app role guard -> check login and sessions. Test: ApiCest::customerAppOnlyAcceptsCustomerAccounts
 - 2026-12-03 (fix, local): user image forms crashed -> hidden file field was assigned to UploadedFile -> exclude it from mass assignment but retain validation. Test: UserImageUploadTest, AdminUserRoleAssignmentTest::testAdminUpdateUploadsAndPreservesProfileImage
 - 2026-12-03 (feat, local): mobile best sellers had no product photos -> highlights omitted image metadata -> include each product `image_url`. Test: ApiCest
 - 2026-12-03 (fix, local): API login actor missing -> token login lacked request identity -> capture actor. Test: ActivityLogCest::mobileLoginAndLogoutRecordTheTokenOwner

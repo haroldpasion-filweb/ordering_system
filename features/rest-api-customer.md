@@ -44,7 +44,7 @@ connections:
   - notification-navigation: notification list and single-row actions reuse Notification::visibleTo.
   - cart-quantity: cart writes reuse ShoppingCart add, update, remove and clear.
 hubs: []
-updated: 2026-12-04
+updated: 2026-12-07
 ---
 
 # Customer Self-Service REST API
@@ -101,7 +101,7 @@ favorites and reviews through JSON endpoints. Profile updates accept optional mu
 ## Flow
 
 1. `ApiController::init` installs the stateless bearer user and `HttpBearerAuth` resolves the token.
-2. `AccessControl` checks the endpoint's RBAC permission against the token identity; account settings require only `@`.
+2. `AccessControl` checks endpoint RBAC; customer-app requests also require a customer account, including account settings.
 3. Profile, password and deactivation actions reuse the website's form rules; profile applies optional `UserImageService` image and saves to the token owner.
 4. Password change and deactivation call `ApiToken::revokeAllForUser`; logout still revokes one token.
 5. Cart actions call `ShoppingCart::add`, `update`, `remove` or `clear`, then return `summary()` with product image URLs.
@@ -133,6 +133,7 @@ favorites and reviews through JSON endpoints. Profile updates accept optional mu
 `tests/Functional/ApiCustomerCest.php` creates users, products, inventory, rewards and notifications, then exercises each endpoint group, ownership and validation, including guest review reads, bulk read ownership, profile update, token revocation and deactivation. Run with `vendor/bin/codecept run Functional ApiCustomerCest --no-colors`.
 
 ## Changelog
+- 2026-12-07 (fix, local): customer app accepted staff tokens -> no role guard -> check account on protected requests. Test: ApiCest::customerAppOnlyAcceptsCustomerAccounts
 - 2026-12-04 (feat, local): pushes had no retry or test seam -> single attempt, untestable -> bounded retry (3 attempts, 429/5xx/network) and injectable transport; rewards payload gains expires_at. Test: PushNotificationCest
 - 2026-12-04 (feat, local): mobile screens and pushes were unlogged/unsent -> no report or device route -> add allow-listed POST /activity, POST /devices and FCM sender hooked into NotificationService. Test: ApiCustomerCest::deviceTokensAreRegisteredPerUserAndPushIsSafeWithoutFirebase
 

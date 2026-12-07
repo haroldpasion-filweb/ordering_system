@@ -9,6 +9,7 @@ use app\modules\api\exceptions\ApiException;
 use app\services\ActivityLogger;
 use Yii;
 use yii\data\Pagination;
+use yii\filters\AccessControl;
 use yii\filters\auth\HttpBearerAuth;
 use yii\filters\Cors;
 use yii\rest\Controller;
@@ -57,6 +58,17 @@ abstract class ApiController extends Controller
         return true;
     }
 
+    protected function isCustomerApp(): bool
+    {
+        return Yii::$app->request->headers->get('X-Cafebara-App') === 'customer';
+    }
+
+    protected function isCustomerAccount(int $userId): bool
+    {
+        $roles = Yii::$app->authManager->getRolesByUser($userId);
+        return isset($roles['customer']) && !isset($roles['staff']) && !isset($roles['admin']);
+    }
+
     public function behaviors(): array
     {
         $behaviors = parent::behaviors();
@@ -69,7 +81,7 @@ abstract class ApiController extends Controller
                 'cors' => [
                     'Origin' => Yii::$app->params['apiCorsOrigins'] ?? ['*'],
                     'Access-Control-Request-Method' => ['GET', 'POST', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'],
-                    'Access-Control-Request-Headers' => ['Authorization', 'Content-Type', 'X-Cafebara-Client'],
+                    'Access-Control-Request-Headers' => ['Authorization', 'Content-Type', 'X-Cafebara-Client', 'X-Cafebara-App'],
                     'Access-Control-Max-Age' => 86400,
                 ],
             ],
@@ -77,6 +89,22 @@ abstract class ApiController extends Controller
         if ($this->authRequired) {
             $behaviors['authenticator'] = ['class' => HttpBearerAuth::class];
         }
+        $behaviors['customerAppAccess'] = [
+            'class' => AccessControl::class,
+            'rules' => [
+                [
+                    'allow' => false,
+                    'matchCallback' => fn(): bool => $this->isCustomerApp()
+                        && !Yii::$app->user->isGuest
+                        && !$this->isCustomerAccount((int) Yii::$app->user->id),
+                ],
+                ['allow' => true],
+            ],
+            'denyCallback' => function (): void {
+                ActivityLogger::setActorId(Yii::$app->user->id);
+                $this->fail(401, 'customer_only', 'This app is for customer accounts only.');
+            },
+        ];
 
         return $behaviors;
     }

@@ -64,6 +64,9 @@ final class AuthController extends ApiController
         }
 
         $user = $form->getUser();
+        if ($this->isCustomerApp() && !$this->isCustomerAccount((int) $user->id)) {
+            $this->fail(403, 'customer_only', 'This app is for customer accounts only.');
+        }
         ActivityLogger::setActorId($user->getId());
         return $this->ok($this->tokenPayload($user));
     }

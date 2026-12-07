@@ -19,7 +19,7 @@ connections:
   - report-filters: ReportController::actionLoyalty and actionExport enforce the loyalty.report permission defined here.
 hubs:
   - hub-role-navigation: sidebar entries stay gated by the permissions rendered in this matrix.
-updated: 2026-12-02
+updated: 2026-12-07
 ---
 
 # RBAC role matrix
@@ -64,7 +64,7 @@ http://localhost:8080/admin/roles
 - `reports.view` opens the shared report pages but does not imply `loyalty.report`.
 - Permissions without an `.index` name rely on the module toggle, not `expandIndexPermission`.
 - Update the built-in preset catalog when migrations change the intended default role grants; presets only select existing permissions and require saving.
-- Mobile login is not restricted to the customer role; assigned permissions apply across clients.
+- Customer-app requests require an assigned customer role and no staff/admin role; the shared API still uses assigned permissions for other clients.
 - Descriptions in the view can improve labels without a migration; RBAC descriptions in the database remain raw names.
 
 ## Tests
@@ -73,6 +73,7 @@ The focused test checks the full built-in role grants across modules, dependency
 
 ## Changelog
 
+- 2026-12-07 (fix, local): customer app accepted staff accounts -> no role guard -> require customer role. Test: ApiCest::customerAppOnlyAcceptsCustomerAccounts
 - 2026-12-02 (fix, local): defaults beyond cart were unverified -> partial preset tests -> check full role grants and clarify replacement. Test: RbacPermissionPolicyTest
 - 2026-12-02 (fix, local): defaults followed edited roles -> presets used current children -> use stable grants and explain shared customer access. Test: RbacPermissionPolicyTest
 - 2026-11-27 (feat, local): staff could not manage rewards -> reward.* permissions were admin-only -> granted staff index, view, create and update, not delete. Test: RewardRedemptionTest

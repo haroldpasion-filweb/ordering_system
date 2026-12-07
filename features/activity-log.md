@@ -28,7 +28,7 @@ data: [activity_log, users]
 config: [config/web.php]
 connections: []
 hubs: []
-updated: 2026-12-04
+updated: 2026-12-07
 ---
 
 # Activity log
@@ -71,5 +71,6 @@ Authorized administrators review recorded activity across web and API requests.
 - Functional activity, loyalty, and API customer tests cover audit details and retention.
 
 ## Changelog
+- 2026-12-07 (fix, local): non-customer app requests were accepted -> no role guard -> reject them before actions. Test: ApiCest::customerAppOnlyAcceptsCustomerAccounts
 - 2026-12-04 (feat, local): mobile navigation was unlogged -> no client report route -> add allow-listed POST /api/activity visits. Test: ActivityLogCest::mobileScreenViewsAreLoggedFromAllowListedScreensOnly
 - 2026-12-03 (fix, local): missing audit details -> absent snapshots and request context -> capture actors and final statuses. Test: ActivityLogCest
