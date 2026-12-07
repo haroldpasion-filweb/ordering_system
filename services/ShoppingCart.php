@@ -8,6 +8,7 @@ use app\models\Product;
 use Yii;
 use yii\web\BadRequestHttpException;
 use yii\web\Session;
+use \yii\db\Query;
 
 final class ShoppingCart
 {
@@ -92,7 +93,7 @@ final class ShoppingCart
         $items = Yii::$app->user->isGuest
             ? $this->sessionItems()
             : array_column(
-                (new \yii\db\Query())
+                (new Query())
                     ->select(['product_id', 'quantity'])
                     ->from('{{%cart_items}}')
                     ->where(['user_id' => Yii::$app->user->id])

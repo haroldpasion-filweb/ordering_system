@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace app\services;
 
+use app\models\Order;
 use Yii;
 
 /**
@@ -11,14 +12,6 @@ use Yii;
  */
 final class ReportFormat
 {
-    private const STATUSES = [
-        'pending' => 'Pending',
-        'confirmed' => 'Confirmed',
-        'processing' => 'Processing',
-        'completed' => 'Completed',
-        'cancelled' => 'Cancelled',
-    ];
-
     /**
      * @param array<string, mixed> $row
      * @param array{attribute: string, type?: string} $column
@@ -34,7 +27,7 @@ final class ReportFormat
             'date' => is_numeric($value) && (int) $value > 0
                 ? (string) Yii::$app->formatter->asDate((int) $value, 'php:Y-m-d')
                 : (string) $value,
-            'status' => self::STATUSES[(string) $value] ?? (string) $value,
+            'status' => Order::statusLabel((string) $value),
             default => (string) $value,
         };
     }

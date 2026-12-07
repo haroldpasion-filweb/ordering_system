@@ -18,7 +18,10 @@ $columns = [
     'order_number',
     [
         'attribute' => 'status',
-        'value' => static fn(Order $order): string => Order::statusLabel((string) $order->status),
+        'format' => 'raw',
+        'value' => fn(Order $order): string => $this->render('../shared/_order_status_badge', [
+            'status' => (string) $order->status,
+        ]),
     ],
     'total_amount:currency',
     'created_at:datetime',

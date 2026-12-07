@@ -19,7 +19,7 @@ depends on or feeds; the reason for each link, entry points, flow, tests and got
 ## catalog
 | slug | summary | links |
 |---|---|---|
-| product-highlights | Shared specials and featured-drinks sections for home and the three role dashboards. | |
+| product-highlights | Home and menus share specials, featured drinks, search and compact product cards. | order-status-ui |
 | seed-data | Seed commands rebuild users, catalog, inventory and recipes with packet-safe images. | product-highlights, rest-api |
 
 ## cart
@@ -31,12 +31,14 @@ depends on or feeds; the reason for each link, entry points, flow, tests and got
 ## orders
 | slug | summary | links |
 |---|---|---|
+| order-status-ui | Shared order status labels and semantic badges across customer, staff, admin and reports. | kitchen-board, product-highlights, report-tables |
+| order-status-ui | Shared order status labels and semantic badges across customer, staff, admin and reports. | kitchen-board, product-highlights, report-tables |
 | rest-api | Bearer-token REST API for login/register/profile image, catalog browsing and customer orders. | rest-api-customer |
 
 ## kitchen
 | slug | summary | links |
 |---|---|---|
-| kitchen-board | Four ticket rails with live timers and internal scrolling for kitchen staff. | |
+| kitchen-board | Four ticket rails with live timers and internal scrolling for kitchen staff. | order-status-ui |
 
 ## inventory
 | slug | summary | links |
@@ -60,11 +62,12 @@ depends on or feeds; the reason for each link, entry points, flow, tests and got
 | report-charts | Shared Chart.js builder renders report charts with theme-aware labels. | |
 | report-filters | Shared report filter normalizes typed customer IDs and defaults report ranges to this week. | report-pdf-analytics |
 | report-pdf-analytics | PDF exports embed browser-captured Chart.js images and summary statistics for every report. | report-filters, report-charts |
-| report-tables | Report tables paginate with the shared settings page size and keep each table's page separate. | report-filters |
+| report-tables | Report tables paginate with the shared settings page size and keep each table's page separate. | order-status-ui, report-filters |
 
 ## admin
 | slug | summary | links |
 |---|---|---|
+| activity-log | Audit web and API activity with retained actor and request details. | |
 
 ## staff
 | slug | summary | links |

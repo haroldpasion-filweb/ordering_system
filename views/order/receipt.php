@@ -37,9 +37,7 @@ $this->title = "Receipt for {$model->order_number}";
                     Order receipt
                 </p>
                 <h1 class="mb-1 h4"><?= Html::encode($model->order_number) ?></h1>
-                <span class="order-status badge">
-                    <?= Html::encode(Order::statusLabel((string) $model->status)) ?>
-                </span>
+                <?= $this->render('../shared/_order_status_badge', ['status' => (string) $model->status]) ?>
             </div>
         </header>
 

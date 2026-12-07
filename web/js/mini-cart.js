@@ -15,6 +15,48 @@
         feedback.classList.toggle('text-success', !isError);
     }
 
+    function showPageFeedback(message, isError = false) {
+        const feedback = document.querySelector('[data-cart-page-feedback]');
+        if (!feedback) {
+            return;
+        }
+        feedback.textContent = message;
+        feedback.hidden = message === '';
+        feedback.classList.toggle('text-danger', isError);
+        feedback.classList.toggle('text-success', !isError);
+    }
+
+    function applyCartPage(data) {
+        const page = document.querySelector('[data-cart-page]');
+        if (!page || !data.page) {
+            return;
+        }
+
+        const lines = new Map(data.page.lines.map((line) => [String(line.product_id), line]));
+        page.querySelectorAll('[data-cart-item]').forEach((item) => {
+            const line = lines.get(item.dataset.cartItem);
+            if (!line) {
+                item.remove();
+                return;
+            }
+            const quantity = item.querySelector('[data-cart-quantity]');
+            const subtotal = item.querySelector('[data-cart-subtotal]');
+            if (quantity) quantity.value = String(line.quantity);
+            if (subtotal) subtotal.textContent = line.subtotal;
+        });
+
+        const count = Number(data.page.count ?? 0);
+        const countValue = page.querySelector('[data-cart-page-count]');
+        const totalValue = page.querySelector('[data-cart-page-total]');
+        const filled = page.querySelector('[data-cart-page-filled]');
+        const empty = page.querySelector('[data-cart-page-empty]');
+        if (countValue) countValue.textContent = String(count);
+        if (totalValue) totalValue.textContent = data.page.total;
+        if (filled) filled.hidden = count === 0;
+        if (empty) empty.hidden = count !== 0;
+        showPageFeedback(data.message || 'Cart updated.');
+    }
+
     function showToast(message, count) {
         const toast = document.getElementById('cafebara-cart-toast');
         if (!toast || !window.bootstrap?.Toast) {
@@ -37,13 +79,27 @@
             void badge.offsetWidth;
             badge.classList.add('cafebara-cart-bump');
         });
+        applyCartPage(data);
         if (data.message) {
             showFeedback(data.message);
-            showToast(data.message, data.count);
+            if (!data.page) {
+                showToast(data.message, data.count);
+            }
         }
     }
 
-    async function requestCart(url, options = {}) {
+    async function requestCart(url, options = {}, form = null) {
+        const controls = form ? [...form.querySelectorAll('button, input, select')] : [];
+        const previousDisabled = controls.map((control) => control.disabled);
+        const pageRequest = form?.dataset.cartPage === '1';
+        if (form) {
+            form.setAttribute('aria-busy', 'true');
+            controls.forEach((control) => { control.disabled = true; });
+        }
+        if (pageRequest) {
+            showPageFeedback('Updating cart…');
+        }
+
         try {
             const response = await fetch(url, {
                 credentials: 'same-origin',
@@ -59,7 +115,16 @@
             }
             applyCart(await response.json());
         } catch (error) {
-            showFeedback('Your cart could not be updated. Please try again.', true);
+            const message = 'Your cart could not be updated. Please try again.';
+            showFeedback(message, true);
+            if (pageRequest) {
+                showPageFeedback(message, true);
+            }
+        } finally {
+            if (form?.isConnected) {
+                form.removeAttribute('aria-busy');
+                controls.forEach((control, index) => { control.disabled = previousDisabled[index]; });
+            }
         }
     }
 
@@ -91,7 +156,7 @@
             requestCart(form.action, {
                 method: 'POST',
                 body: formData,
-            });
+            }, form);
             return;
         }
 

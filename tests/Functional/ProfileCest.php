@@ -9,6 +9,28 @@ use app\tests\Support\FunctionalTester;
 
 final class ProfileCest
 {
+    public function refreshAppearsOnlyForSignedInUsers(FunctionalTester $I): void
+    {
+        $I->amOnRoute('site/menu');
+        $I->dontSeeElement('[aria-label="Refresh this page"]');
+
+        $suffix = bin2hex(random_bytes(4));
+        $user = new User([
+            'username' => 'refresh_' . $suffix,
+            'email' => $suffix . '@example.test',
+            'full_name' => 'Refresh Customer',
+            'status' => User::STATUS_ACTIVE,
+        ]);
+        $user->setPassword('ProfileTest123!');
+        $user->generateAuthKey();
+        $I->assertTrue($user->save(), json_encode($user->getErrors()));
+        $I->amLoggedInAs($user);
+        $I->amOnRoute('site/menu');
+        $I->seeElement('[aria-label="Refresh this page"]');
+        $I->amOnRoute('site/profile');
+        $I->seeElement('[aria-label="Refresh this page"]');
+    }
+
     public function profileChangesAreSavedAndDuplicatesRejected(FunctionalTester $I): void
     {
         $suffix = bin2hex(random_bytes(4));

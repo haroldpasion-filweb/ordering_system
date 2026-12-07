@@ -7,6 +7,7 @@ use app\services\RbacPermissionPolicy;
 use app\widgets\AdminActiveForm;
 use app\widgets\ToolTip;
 use yii\helpers\Html;
+use yii\db\Query;
 
 /** @var yii\web\View $this */
 /** @var RoleForm $roleForm */
@@ -245,7 +246,7 @@ foreach ($roleList as $role) {
         : User::find()->select('username')->where(['id' => $userIds])->column();
     $roleUserCounts[$role->name] = count($roleUsers[$role->name]);
 
-    $audit = (new \yii\db\Query())
+    $audit = (new Query())
         ->select(['created_by', 'updated_by'])
         ->from('{{%auth_item}}')
         ->where(['name' => $role->name])

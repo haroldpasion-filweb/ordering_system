@@ -26,6 +26,14 @@ class RegisterForm extends Model
     public string $fullName = '';
     public ?UploadedFile $imageFile = null;
 
+    public function scenarios(): array
+    {
+        $scenarios = parent::scenarios();
+        $scenarios[self::SCENARIO_DEFAULT][] = '!imageFile';
+
+        return $scenarios;
+    }
+
     public function rules(): array
     {
         return [

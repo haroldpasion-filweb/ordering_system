@@ -24,6 +24,15 @@ class ProfileForm extends Model
     public string $username = '';
     public string $email = '';
     public ?UploadedFile $imageFile = null;
+
+    public function scenarios(): array
+    {
+        $scenarios = parent::scenarios();
+        $scenarios[self::SCENARIO_DEFAULT][] = '!imageFile';
+
+        return $scenarios;
+    }
+
     public function rules(): array
     {
         return [

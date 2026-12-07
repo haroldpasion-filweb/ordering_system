@@ -43,7 +43,7 @@ $form = ActiveForm::begin([
                 <?= $form->field($filter, 'status')->dropDownList(
                     ['' => 'All statuses'] + array_combine(
                         app\models\Order::statusValues(),
-                        array_map('ucfirst', app\models\Order::statusValues()),
+                        array_map([app\models\Order::class, 'statusLabel'], app\models\Order::statusValues()),
                     ),
                 ) ?>
             </div>

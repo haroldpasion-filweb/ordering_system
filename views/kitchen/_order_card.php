@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-
+use yii\helpers\Url;
 use app\models\Order;
 use app\services\Navigation;
 use app\services\OrderAccessPolicy;
@@ -30,7 +30,8 @@ $actionLabels = [
     Order::STATUS_PROCESSING => 'Mark ready',
     Order::STATUS_READY_FOR_PICKUP => 'Mark completed',
 ];
-$returnUrl = \yii\helpers\Url::to(Navigation::url(Navigation::KITCHEN_BOARD));
+$displayMode = !empty($displayMode);
+$returnUrl = Url::to(Navigation::url(Navigation::KITCHEN_BOARD, $displayMode ? ['display' => 1] : []));
 $canView = Yii::$app->user->can('order.view') && (
     OrderAccessPolicy::canViewAllOrders(
         Yii::$app->user->can('admin.access'),
@@ -44,8 +45,10 @@ $elapsedLabel = $elapsed === null
 $confirmedAt = $order->hasAttribute('confirmed_at') && $order->confirmed_at !== null
     ? (int) $order->confirmed_at
     : null;
+$customerName = $order->user->full_name ?: $order->user->username;
+$search = strtolower(trim($order->order_number . ' ' . $customerName));
 ?>
-<article class="kitchen-ticket" data-tone="<?= Html::encode($tone) ?>" data-priority="<?= Html::encode($priority) ?>" data-confirmed-at="<?= $confirmedAt ?? '' ?>">
+<article class="kitchen-ticket" data-tone="<?= Html::encode($tone) ?>" data-priority="<?= Html::encode($priority) ?>" data-confirmed-at="<?= $confirmedAt ?? '' ?>" data-search="<?= Html::encode($search) ?>">
     <div class="kitchen-ticket-head">
         <h3 class="kitchen-ticket-number">#<?= Html::encode($order->order_number) ?></h3>
         <p class="mb-0 kitchen-ticket-timer" data-level="<?= Html::encode($priority) ?>">
@@ -57,6 +60,7 @@ $confirmedAt = $order->hasAttribute('confirmed_at') && $order->confirmed_at !== 
 
     <div class="kitchen-ticket-meta">
         <p class="mb-0 kitchen-ticket-customer"><?= Html::encode($order->user->full_name ?: $order->user->username) ?></p>
+        <?= $this->render('/shared/_order_status_badge', ['status' => (string) $order->status]) ?>
         <span class="kitchen-ticket-flag" data-level="<?= Html::encode($priority) ?>"<?= $priorityBadge === '' ? ' hidden' : '' ?>><?= Html::encode($priorityBadge) ?></span>
     </div>
 

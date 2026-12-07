@@ -23,6 +23,18 @@ final class ReportTablePaginationTest extends Unit
         self::assertStringContainsString('$pageParam', $table);
     }
 
+    public function testOrderReportRendersStatusBadgesAndSharedStatusColors(): void
+    {
+        $table = $this->source('views/report/_table.php');
+        $view = $this->source('views/report/orders.php');
+        $controller = $this->source('controllers/ReportController.php');
+
+        self::assertStringContainsString("\$column['type'] ?? ''", $table);
+        self::assertStringContainsString("_order_status_badge", $table);
+        self::assertStringContainsString("'backgroundColor' => \$statusColors", $view);
+        self::assertStringContainsString('Order::statusColor', $controller);
+    }
+
     /**
      * @dataProvider reportPageParams
      */

@@ -32,6 +32,7 @@ final class Navigation
     public const PRODUCT_ARCHIVE = 'product.archive';
     public const CATEGORY_INDEX = 'category.index';
     public const CATEGORY_CREATE = 'category.create';
+    public const CATEGORY_QUICK_CREATE = 'category.quick-create';
     public const CATEGORY_VIEW = 'category.view';
     public const CATEGORY_UPDATE = 'category.update';
     public const CATEGORY_DELETE = 'category.delete';
@@ -52,12 +53,14 @@ final class Navigation
     public const CART_ADD_BATCH = 'cart.add-batch';
     public const CART_UPDATE_QUANTITY = 'cart.update-quantity';
     public const CART_REMOVE = 'cart.remove';
+    public const CART_CLEAR = 'cart.clear';
     public const CART_CHECKOUT = 'cart.checkout';
     public const FAVORITE_INDEX = 'favorite.index';
     public const FAVORITE_ADD = 'favorite.add';
     public const FAVORITE_REMOVE = 'favorite.remove';
     public const INVENTORY_INDEX = 'inventory.index';
     public const INVENTORY_CREATE = 'inventory.create';
+    public const INVENTORY_QUICK_CREATE = 'inventory.quick-create';
     public const INVENTORY_VIEW = 'inventory.view';
     public const INVENTORY_UPDATE = 'inventory.update';
     public const INVENTORY_DELETE = 'inventory.delete';
@@ -137,6 +140,7 @@ final class Navigation
         self::PRODUCT_ARCHIVE => ['route' => 'product/archive', 'pattern' => null],
         self::CATEGORY_INDEX => ['route' => 'category/index', 'pattern' => 'catalog/categories'],
         self::CATEGORY_CREATE => ['route' => 'category/create', 'pattern' => 'catalog/categories/create'],
+        self::CATEGORY_QUICK_CREATE => ['route' => 'category/quick-create', 'pattern' => 'catalog/categories/quick-create'],
         self::CATEGORY_VIEW => ['route' => 'category/view', 'pattern' => 'catalog/categories/<id:\d+>'],
         self::CATEGORY_UPDATE => ['route' => 'category/update', 'pattern' => 'catalog/categories/<id:\d+>/update'],
         self::CATEGORY_DELETE => ['route' => 'category/delete', 'pattern' => 'catalog/categories/<id:\d+>/delete'],
@@ -157,12 +161,14 @@ final class Navigation
         self::CART_ADD_BATCH => ['route' => 'cart/add-batch', 'pattern' => 'cart/add-batch'],
         self::CART_UPDATE_QUANTITY => ['route' => 'cart/update', 'pattern' => 'sales/cart/update/<id:\d+>'],
         self::CART_REMOVE => ['route' => 'cart/remove', 'pattern' => 'sales/cart/remove'],
+        self::CART_CLEAR => ['route' => 'cart/clear', 'pattern' => 'sales/cart/clear'],
         self::CART_CHECKOUT => ['route' => 'cart/checkout', 'pattern' => 'sales/cart/checkout'],
         self::FAVORITE_INDEX => ['route' => 'favorite/index', 'pattern' => 'sales/favorites'],
         self::FAVORITE_ADD => ['route' => 'favorite/add', 'pattern' => null],
         self::FAVORITE_REMOVE => ['route' => 'favorite/remove', 'pattern' => null],
         self::INVENTORY_INDEX => ['route' => 'inventory/index', 'pattern' => 'sales/inventory'],
         self::INVENTORY_CREATE => ['route' => 'inventory/create', 'pattern' => 'sales/inventory/create'],
+        self::INVENTORY_QUICK_CREATE => ['route' => 'inventory/quick-create', 'pattern' => 'sales/inventory/quick-create'],
         self::INVENTORY_VIEW => ['route' => 'inventory/view', 'pattern' => 'sales/inventory/<id:\d+>'],
         self::INVENTORY_UPDATE => ['route' => 'inventory/update', 'pattern' => 'sales/inventory/<id:\d+>/update'],
         self::INVENTORY_DELETE => ['route' => 'inventory/delete', 'pattern' => 'sales/inventory/<id:\d+>/delete'],

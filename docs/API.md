@@ -12,6 +12,7 @@ endpoint requires a bearer token from `POST /api/login` or `POST /api/register`.
 `API_CORS_ORIGINS` in `.env` (comma-separated). Defaults cover `http://localhost:8100` (`ionic serve`),
 `http://localhost:5173` (`npm run dev`), `http://localhost` and their `127.0.0.1` forms. Add a LAN
 origin there before testing from a physical device. Credentials are not used; auth is bearer only.
+Preflight requests allow `Authorization`, `Content-Type`, `X-Cafebara-Client`, and `X-Cafebara-App` headers.
 
 ## Authentication
 
@@ -44,6 +45,11 @@ Authorization: Bearer REPLACE_WITH_TOKEN
 Tokens are stored as SHA-256 hashes, expire after 24 hours and can be revoked with
 `POST /api/logout`. Browser cookies do not authenticate API calls. Use `php yii seed/test-data` to
 create the local `seed_customer`, `seed_staff` and `seed_admin` accounts.
+
+The customer app's API wrapper sends `X-Cafebara-App: customer`. Login requires a directly
+assigned `customer` role and no `staff` or `admin` role; existing bearer sessions are checked on
+protected requests as well. Staff and admin can still use the shared API without this header.
+This client-supplied header is not a security boundary: endpoint RBAC remains authoritative.
 
 ## Response envelope
 
@@ -88,7 +94,7 @@ default page size comes from the admin settings page size.
 | POST | `/api/profile/deactivate` | bearer | Disable the account after password check; revokes all bearer tokens. |
 | GET | `/api/customer/summary` | bearer, `customer.access` | Order count, completed spend and favorite figures. |
 | GET | `/api/products` | public | Paginated active products, name ascending; `q`, `category_id`, `page`. |
-| GET | `/api/products/highlights` | public | Specials, featured products and top five best sellers. |
+| GET | `/api/products/highlights` | public | Specials, featured products and top five best sellers with nullable `image_url` on each best-seller row. |
 | GET | `/api/products/{id}` | public | One active product. |
 | GET | `/api/categories` | public | Paginated active categories. |
 | POST | `/api/orders` | bearer, `cart.checkout` | Place an order from explicit items. |

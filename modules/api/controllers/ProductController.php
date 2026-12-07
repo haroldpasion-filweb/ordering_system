@@ -53,8 +53,30 @@ final class ProductController extends ApiController
         return $this->ok([
             'special_products' => $this->highlightProducts('is_special'),
             'featured_products' => $this->highlightProducts('is_featured'),
-            'best_sellers' => (new ProductReportService())->bestSellers(5),
+            'best_sellers' => $this->serializeBestSellers((new ProductReportService())->bestSellers(5)),
         ]);
+    }
+
+    /**
+     * @param list<array{product_id: int, product_name: string, quantity: int}> $bestSellers
+     * @return list<array{product_id: int, product_name: string, quantity: int, image_url: string|null}>
+     */
+    private function serializeBestSellers(array $bestSellers): array
+    {
+        $products = Product::find()
+            ->where(['id' => array_column($bestSellers, 'product_id')])
+            ->indexBy('id')
+            ->all();
+
+        return array_map(
+            static function (array $item) use ($products): array {
+                $product = $products[(int) $item['product_id']] ?? null;
+                $item['image_url'] = $product?->getImageUrl();
+
+                return $item;
+            },
+            $bestSellers,
+        );
     }
 
     public function actionView(int $id): array

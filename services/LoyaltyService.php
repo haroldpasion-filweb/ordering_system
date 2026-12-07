@@ -116,6 +116,18 @@ final class LoyaltyService
             return;
         }
 
+        // Reward orders are paid with points, so they must not earn points back.
+        $paidWithPoints = LoyaltyPointTransaction::find()
+            ->where([
+                'user_id' => $userId,
+                'order_id' => $order->id,
+                'transaction_type' => LoyaltyPointTransaction::TYPE_REDEEM,
+            ])
+            ->exists();
+        if ($paidWithPoints) {
+            return;
+        }
+
         $basePoints = self::pointsForAmount((float) $order->total_amount);
         $bonus = self::bonusForCompletedOrder();
         $points = $basePoints + $bonus;

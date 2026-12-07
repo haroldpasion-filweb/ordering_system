@@ -147,6 +147,24 @@ final class LoyaltyCest
         $I->assertStringContainsString($order->order_number, (string) $notification->message);
         $I->assertSame(Navigation::url(Navigation::ORDER_VIEW)[0], $notification->target_route);
         $I->assertSame((int) $order->id, (int) $notification->target_id);
+
+        $balanceAfterRedeem = LoyaltyService::balance((int) $user->id);
+        LoyaltyService::earnForCompletedOrder($order);
+        $I->assertSame($balanceAfterRedeem, LoyaltyService::balance((int) $user->id));
+        $I->assertSame(0, (int) LoyaltyPointTransaction::find()
+            ->where(['order_id' => $order->id, 'transaction_type' => LoyaltyPointTransaction::TYPE_EARN])
+            ->count());
+    }
+
+    public function expiredRewardIsNotRedeemable(FunctionalTester $I): void
+    {
+        $this->rewardProduct($I);
+        $reward = Reward::findOne(['name' => 'Free Coffee']);
+        $I->assertTrue($reward->isRedeemable());
+        $reward->expires_at = time() - 60;
+        $reward->save(false);
+        $I->assertFalse($reward->isRedeemable());
+        $I->assertSame(0, (int) Reward::availableQuery()->andWhere(['reward.id' => $reward->id])->count());
     }
 
     public function staffCanCreateMappedRewards(FunctionalTester $I): void
@@ -171,6 +189,12 @@ final class LoyaltyCest
         $I->assertNotNull($reward);
         $I->assertSame((int) $product->id, (int) $reward->product_id);
         $I->assertSame(75, (int) $reward->point_cost);
+        $log = ActivityLog::findOne(['event' => ActivityLog::REWARD_CREATED, 'user_id' => $staff->id]);
+        $I->assertNotNull($log);
+        $I->assertSame($staff->username, $log->username_snapshot);
+        $I->assertSame('POST', $log->method);
+        $I->assertSame(302, (int) $log->status_code);
+        $I->assertSame(0, (int) ActivityLog::find()->where(['event' => ActivityLog::ACTION_CREATE, 'route' => 'reward/create', 'user_id' => $staff->id])->count());
     }
 
     public function tierUpgradeNotificationIsSentOnce(FunctionalTester $I): void
@@ -222,6 +246,9 @@ final class LoyaltyCest
         $I->assertSame(1, (int) ActivityLog::find()
             ->where(['event' => ActivityLog::POINTS_ADJUSTED, 'user_id' => $admin->id])
             ->count());
+        $log = ActivityLog::findOne(['event' => ActivityLog::POINTS_ADJUSTED, 'user_id' => $admin->id]);
+        $I->assertSame('POST', $log->method);
+        $I->assertSame(302, (int) $log->status_code);
     }
 
     public function negativeAdjustmentCannotDriveBalanceBelowZero(FunctionalTester $I): void

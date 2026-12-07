@@ -40,7 +40,13 @@ class SettingsController extends Controller
         if (!$model->load(Yii::$app->request->post())) {
             throw new BadRequestHttpException('Settings data is required.');
         }
+        $previousLogs = (int) $model->getOldAttribute('logs_expiration_days');
+        $previousNotifications = (int) $model->getOldAttribute('notifications_expiration_days');
         if ($model->save()) {
+            Yii::$app->cache->delete('activity-log-retention-' . $previousLogs);
+            Yii::$app->cache->delete('activity-log-retention-' . (int) $model->logs_expiration_days);
+            Yii::$app->cache->delete('notification-retention-' . $previousNotifications);
+            Yii::$app->cache->delete('notification-retention-' . (int) $model->notifications_expiration_days);
             Yii::$app->session->setFlash('success', 'Settings saved.');
             return $this->redirect(['index']);
         }

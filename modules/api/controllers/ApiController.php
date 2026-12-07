@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace app\modules\api\controllers;
 
+use app\models\ActivityLog;
 use app\modules\api\exceptions\ApiException;
+use app\services\ActivityLogger;
 use Yii;
 use yii\data\Pagination;
+use yii\filters\AccessControl;
 use yii\filters\auth\HttpBearerAuth;
 use yii\filters\Cors;
 use yii\rest\Controller;
@@ -32,12 +35,38 @@ abstract class ApiController extends Controller
         // Bearer tokens are stateless: use an isolated user component and restore the browser one after the request.
         $previous = Yii::$app->getUser();
         $this->previousUser = $previous;
-        Yii::$app->set('user', new WebUser([
+        $tempUser = new WebUser([
             'identityClass' => $previous->identityClass,
             'enableSession' => false,
             'enableAutoLogin' => false,
             'loginUrl' => null,
-        ]));
+        ]);
+        $tempUser->on(WebUser::EVENT_AFTER_LOGIN, static function (\yii\web\UserEvent $event): void {
+            ActivityLogger::setActorId($event->identity?->getId());
+        });
+        Yii::$app->set('user', $tempUser);
+    }
+
+    public function beforeAction($action): bool
+    {
+        if (!parent::beforeAction($action)) {
+            return false;
+        }
+        if (!Yii::$app->user->isGuest) {
+            ActivityLogger::setActorId(Yii::$app->user->id);
+        }
+        return true;
+    }
+
+    protected function isCustomerApp(): bool
+    {
+        return Yii::$app->request->headers->get('X-Cafebara-App') === 'customer';
+    }
+
+    protected function isCustomerAccount(int $userId): bool
+    {
+        $roles = Yii::$app->authManager->getRolesByUser($userId);
+        return isset($roles['customer']) && !isset($roles['staff']) && !isset($roles['admin']);
     }
 
     public function behaviors(): array
@@ -52,7 +81,7 @@ abstract class ApiController extends Controller
                 'cors' => [
                     'Origin' => Yii::$app->params['apiCorsOrigins'] ?? ['*'],
                     'Access-Control-Request-Method' => ['GET', 'POST', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'],
-                    'Access-Control-Request-Headers' => ['Authorization', 'Content-Type'],
+                    'Access-Control-Request-Headers' => ['Authorization', 'Content-Type', 'X-Cafebara-Client', 'X-Cafebara-App'],
                     'Access-Control-Max-Age' => 86400,
                 ],
             ],
@@ -60,6 +89,22 @@ abstract class ApiController extends Controller
         if ($this->authRequired) {
             $behaviors['authenticator'] = ['class' => HttpBearerAuth::class];
         }
+        $behaviors['customerAppAccess'] = [
+            'class' => AccessControl::class,
+            'rules' => [
+                [
+                    'allow' => false,
+                    'matchCallback' => fn(): bool => $this->isCustomerApp()
+                        && !Yii::$app->user->isGuest
+                        && !$this->isCustomerAccount((int) Yii::$app->user->id),
+                ],
+                ['allow' => true],
+            ],
+            'denyCallback' => function (): void {
+                ActivityLogger::setActorId(Yii::$app->user->id);
+                $this->fail(401, 'customer_only', 'This app is for customer accounts only.');
+            },
+        ];
 
         return $behaviors;
     }
@@ -72,6 +117,10 @@ abstract class ApiController extends Controller
             return $this->errorResponse($exception);
         } finally {
             if ($this->previousUser !== null) {
+                $actorId = Yii::$app->user->isGuest ? null : Yii::$app->user->id;
+                if ($actorId !== null) {
+                    ActivityLogger::setActorId($actorId);
+                }
                 Yii::$app->set('user', $this->previousUser);
                 $this->previousUser = null;
             }

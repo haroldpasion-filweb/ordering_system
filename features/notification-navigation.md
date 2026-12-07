@@ -15,6 +15,9 @@ files:
   - views/notification/index.php
   - views/layouts/_notifications_link.php
   - views/customer/index.php
+  - services/OrderStatusService.php
+  - services/LoyaltyService.php
+  - services/ReorderService.php
 tests:
   - tests/Functional/NotificationCest.php
 data: [notifications.read_at]
@@ -23,14 +26,14 @@ connections: []
 hubs:
   - hub-navigation: View links use NOTIFICATION_VIEW while the read form uses POST-only NOTIFICATION_READ.
   - hub-audit-columns: Notification rows carry created_by and updated_by.
-updated: 2026-11-29
+updated: 2026-12-03
 ---
 
 # Notification navigation
 
 ## Summary
 
-The notification list, header dropdown and customer dashboard link to a GET view action. Opening a notification marks it read and follows its stored target URL. Marking read without following the target is a separate POST action.
+The notification list, header dropdown and customer dashboard link to a GET view action. Opening a notification marks it read and follows its stored target URL. Order status messages name the first product (or say “Your order” if unavailable); reorder and loyalty messages use the human-readable order number, not the database id. Marking read without following the target is a separate POST action.
 
 ## Example use
 
@@ -60,7 +63,8 @@ http://localhost:8080/notifications
 2. The list renders a POST form for `Mark as read` and a GET `View` link.
 3. `NotificationController::actionView` loads the notification with `visibleNotifications()`.
 4. The controller sets `read_at` when it is null and saves that column.
-5. `Notification::getTargetUrl` supplies the destination and the controller redirects there.
+5. `OrderStatusService::customerStatusMessage` creates product-led customer copy; loyalty and reorder producers include reward/product context or the public order number.
+6. `Notification::getTargetUrl` supplies the destination and the controller redirects there.
 
 ## Gotchas
 
@@ -74,6 +78,7 @@ The functional test proves unread scoping, header dropdown hrefs and the 405 on 
 
 ## Changelog
 
+- 2026-12-03 (fix, local): status notices were generic -> no item context in customer copy -> lead with product names while preserving readable order numbers in loyalty/reorder notices. Test: NotificationCest
 - 2026-11-29 (feat, local): header unread ping used danger red -> web system color is primary -> badge now uses text-bg-primary. Test: NotificationCest
 - 2026-11-27 (fix, local): stale notification fixtures failed -> old copy and fixed page size -> assertions now match current labels and settings. Test: NotificationCest
 - 2026-11-27 (refactor, local): dashboard showcase moved to shared highlights partial -> old block removed -> notification links stay on GET NOTIFICATION_VIEW. Test: CustomerDashboardViewTest

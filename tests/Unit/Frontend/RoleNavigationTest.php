@@ -48,6 +48,16 @@ final class RoleNavigationTest extends Unit
         self::assertStringContainsString('sidebar-nav-badge', $sidebar);
     }
 
+    public function testPublicAndAuthenticatedHeadersCanRefreshCurrentPage(): void
+    {
+        $base = dirname(__DIR__, 3) . '/views/layouts/';
+        foreach (['_header.php', '_public_header.php'] as $file) {
+            $header = (string) file_get_contents($base . $file);
+            self::assertStringContainsString('Url::current()', $header);
+            self::assertStringContainsString('Refresh this page', $header);
+        }
+    }
+
     public function testMobileSidebarToggleSitsBesideTheBrandNotTheThreeDotMenu(): void
     {
         $header = (string) file_get_contents(dirname(__DIR__, 3) . '/views/layouts/_header.php');

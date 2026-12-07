@@ -69,6 +69,20 @@ class SiteController extends Controller
         return array_map(static fn(Product $product): int => (int) $product->id, $products);
     }
 
+    /** @return array<int, string> */
+    private function menuCategories(): array
+    {
+        return ArrayHelper::map(
+            Category::find()
+                ->where(['status' => Category::STATUS_ACTIVE])
+                ->andWhere(['id' => Product::find()->select('category_id')->where(['status' => Product::STATUS_ACTIVE])])
+                ->orderBy(['name' => SORT_ASC])
+                ->all(),
+            'id',
+            'name',
+        );
+    }
+
     public function __construct(
         mixed $id,
         mixed $module,
@@ -165,6 +179,7 @@ class SiteController extends Controller
                 $this->productIds($specialProducts),
             )))),
             'bestSellers' => (new ProductReportService())->bestSellers(5),
+            'categories' => $this->menuCategories(),
         ]);
     }
 
@@ -175,17 +190,7 @@ class SiteController extends Controller
 
         return $this->render('menu', [
             'dataProvider' => $dataProvider,
-            'categories' => ArrayHelper::map(
-                Category::find()
-                    ->where(['status' => Category::STATUS_ACTIVE])
-                    ->andWhere(['id' => Product::find()->select('category_id')->where([
-                        'status' => Product::STATUS_ACTIVE,
-                    ])])
-                    ->orderBy(['name' => SORT_ASC])
-                    ->all(),
-                'id',
-                'name',
-            ),
+            'categories' => $this->menuCategories(),
             'search' => $searchModel->q,
             'categoryId' => $searchModel->categoryId,
             'filters' => $searchModel->filters,

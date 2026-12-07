@@ -108,7 +108,10 @@ $isFavorite = isset(($favoriteIds ?? [])[(int) $model->id]);
                                 <?= Html::beginForm(
                                     Navigation::url(Navigation::CART_ADD, ['id' => $model->id]),
                                     'POST',
-                                    ['class' => 'd-flex flex-wrap align-items-end gap-3'],
+                                    [
+                                        'class' => 'd-flex flex-wrap align-items-end gap-3',
+                                        'data-cart-ajax' => '1',
+                                    ],
                                 ) ?>
                                 <div>
                                     <?= Html::label('Quantity', 'product-order-quantity', [
