@@ -13,6 +13,7 @@ use yii\filters\VerbFilter;
 use yii\web\Controller;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
+use yii\web\Response;
 
 /**
  * InventoryController implements the CRUD actions for Inventory model.
@@ -38,7 +39,7 @@ class InventoryController extends Controller
                         'roles' => ['inventory.view'],
                     ],
                     [
-                        'actions' => ['create'],
+                        'actions' => ['create', 'quick-create'],
                         'allow' => true,
                         'roles' => ['inventory.create'],
                     ],
@@ -58,6 +59,7 @@ class InventoryController extends Controller
                 'class' => VerbFilter::class,
                 'actions' => [
                     'delete' => ['POST'],
+                    'quick-create' => ['POST'],
                 ],
             ],
         ]);
@@ -93,6 +95,23 @@ class InventoryController extends Controller
         }
 
         return $this->render('create', ['model' => $model]);
+    }
+
+    public function actionQuickCreate(): array
+    {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+        $model = new Inventory();
+        $model->loadDefaultValues();
+        $model->status = Inventory::STATUS_ACTIVE;
+        if ($this->request->isPost && $model->load($this->request->post()) && InventoryService::create($model)) {
+            return [
+                'success' => true,
+                'id' => (int) $model->id,
+                'name' => $model->name . ' (' . $model->unit . ')',
+            ];
+        }
+        Yii::$app->response->statusCode = 422;
+        return ['success' => false, 'errors' => $model->getFirstErrors()];
     }
 
     public function actionUpdate(int $id)

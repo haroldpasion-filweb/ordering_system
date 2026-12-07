@@ -54,7 +54,7 @@ $batchFormId = Yii::$app->user->can('cart.add') ? 'home-batch-cart' : null;
         </div>
     </section>
 
-    <section class="cafebara-home-discovery mb-4" aria-label="Find drinks and treats">
+    <section class="mb-4 cafebara-home-discovery" aria-label="Find drinks and treats">
         <?= Html::beginForm(Navigation::url(Navigation::PRODUCT_INDEX), 'get', [
             'class' => 'cafebara-home-search',
             'role' => 'search',

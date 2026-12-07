@@ -13,6 +13,7 @@ use yii\filters\AccessControl;
 use yii\web\Controller;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
+use yii\web\Response;
 use yii\filters\VerbFilter;
 
 /**
@@ -35,7 +36,7 @@ class CategoryController extends Controller
                     'rules' => [
                         ['actions' => ['index'], 'allow' => true, 'roles' => ['category.index']],
                         ['actions' => ['view'], 'allow' => true, 'roles' => ['category.view']],
-                        ['actions' => ['create'], 'allow' => true, 'roles' => ['category.create']],
+                        ['actions' => ['create', 'quick-create'], 'allow' => true, 'roles' => ['category.create']],
                         ['actions' => ['update'], 'allow' => true, 'roles' => ['category.update']],
                         ['actions' => ['delete'], 'allow' => true, 'roles' => ['category.delete']],
                     ]
@@ -45,6 +46,7 @@ class CategoryController extends Controller
                     'class' => VerbFilter::class,
                     'actions' => [
                         'delete' => ['POST'],
+                        'quick-create' => ['POST'],
                     ],
                 ],
             ]
@@ -112,6 +114,25 @@ class CategoryController extends Controller
         return $this->render('create', [
             'model' => $model,
         ]);
+    }
+
+    public function actionQuickCreate(): array
+    {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+        $model = new Category();
+        $model->loadDefaultValues();
+        $model->status = Category::STATUS_ACTIVE;
+        if ($model->load($this->request->post()) && $model->save()) {
+            NotificationService::notifyManagers(
+                NotificationService::TYPE_CATEGORY_CREATED,
+                'New category ' . $model->name . ' added.',
+                '/category/view',
+                (int) $model->id,
+            );
+            return ['success' => true, 'id' => (int) $model->id, 'name' => $model->name];
+        }
+        Yii::$app->response->statusCode = 422;
+        return ['success' => false, 'errors' => $model->getFirstErrors()];
     }
 
     /**

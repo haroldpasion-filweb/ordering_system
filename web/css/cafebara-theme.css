@@ -231,38 +231,43 @@ body.confirm-modal-open .modal-backdrop {
 }
 
 .product-card {
-    overflow: visible;
-    transition: transform .2s ease, box-shadow .2s ease;
+    overflow: hidden;
+    border: 1px solid rgba(var(--cafebara-brown-rgb), .12);
+    border-radius: 1rem;
+    background: var(--bs-tertiary-bg);
+    box-shadow: 0 1px 2px rgba(48, 18, 6, .04);
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
 }
 
 .product-card:hover,
 .product-card:focus-within {
     z-index: 5;
-    transform: translateY(-3px);
-    box-shadow: 0 .75rem 1.5rem rgba(48, 18, 6, .12);
+    transform: translateY(-4px);
+    box-shadow: 0 14px 28px rgba(48, 18, 6, .10);
+    border-color: rgba(var(--cafebara-brown-rgb), .24);
 }
 
-/* The media lifts and grows past the card edge on hover so the picture pops out. */
+/* Media stays inside card for a clean, tactile feel. */
 .product-card-media {
     position: relative;
     overflow: hidden;
-    border-radius: 1rem 1rem 0 0;
+    aspect-ratio: 4 / 3;
+    background: #efe3d3;
     pointer-events: none;
-    transition: transform .3s ease, box-shadow .3s ease;
-}
-
-.product-card:hover .product-card-media,
-.product-card:focus-within .product-card-media {
-    transform: translateY(-8px) scale(1.06);
-    box-shadow: 0 .9rem 1.75rem rgba(48, 18, 6, .22);
 }
 
 .product-card-image {
     display: block;
     width: 100%;
-    height: 190px;
+    height: 100%;
     object-fit: cover;
     background: var(--cafebara-cream);
+    transition: transform .35s ease;
+}
+
+.product-card:hover .product-card-image,
+.product-card:focus-within .product-card-image {
+    transform: scale(1.03);
 }
 
 .product-card-description {
@@ -271,7 +276,8 @@ body.confirm-modal-open .modal-backdrop {
     -webkit-box-orient: vertical;
     line-clamp: 2;
     -webkit-line-clamp: 2;
-    -webkit-line-clamp: 2;
+    min-height: 2.5em;
+    line-height: 1.35;
 }
 
 /* Hover affordance: dim the picture and reveal a "View" cue on every product card. */
@@ -284,9 +290,9 @@ body.confirm-modal-open .modal-backdrop {
     justify-content: center;
     gap: .35rem;
     color: #fff;
-    background: rgba(48, 18, 6, .45);
+    background: linear-gradient(to top, rgba(48, 18, 6, .55), rgba(48, 18, 6, .18));
     opacity: 0;
-    transition: opacity .3s ease;
+    transition: opacity .25s ease;
 }
 
 .product-card:hover .product-card-overlay,
@@ -295,34 +301,57 @@ body.confirm-modal-open .modal-backdrop {
 }
 
 .product-card-overlay-icon {
-    font-size: 1.75rem;
+    font-size: 1.5rem;
     line-height: 1;
 }
 
 .product-card-overlay-label {
-    font-size: .8rem;
-    font-weight: 600;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
 }
 
 .product-card-placeholder,
 .order-product-placeholder {
     display: grid;
+    width: 100%;
+    height: 100%;
     min-height: 190px;
     place-items: center;
-    background: var(--bs-secondary-bg);
+    background: linear-gradient(180deg, #f3e6d5, #ead7bf);
     color: var(--cafebara-brown);
     font-size: 2.5rem;
 }
 
 .product-catalog-card {
-    border-color: var(--bs-border-color);
+    border-color: rgba(var(--cafebara-brown-rgb), .12);
     background: var(--bs-tertiary-bg);
+}
+
+.product-catalog-card .card-body {
+    padding: 1rem;
+}
+
+.product-category {
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--cafebara-muted);
 }
 
 .product-card-price {
     color: var(--cafebara-brown);
-    font-size: 1.15rem;
+    font-size: 1.2rem;
+    font-weight: 800;
     font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.product-card .btn-primary {
+    border-radius: .7rem;
+    font-weight: 700;
 }
 
 .product-card-favorite {
@@ -2826,14 +2855,22 @@ h6 {
         max-width: 50%;
     }
 
+    .cafebara-product-grid .product-card-media {
+        aspect-ratio: 1 / 1;
+    }
+
     .cafebara-product-grid .product-card-image,
     .cafebara-product-grid .product-card-placeholder {
-        height: 7.5rem;
-        min-height: 7.5rem;
+        min-height: 0;
     }
 
     .cafebara-product-grid .product-catalog-card .card-body {
-        padding: .7rem;
+        padding: .75rem;
+    }
+
+    .cafebara-product-grid .product-card-description {
+        min-height: 0;
+        margin-bottom: .65rem !important;
     }
 
     .cafebara-product-grid .product-category {
