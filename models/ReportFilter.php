@@ -16,7 +16,7 @@ final class ReportFilter extends Model
 {
     public const PRESETS = ['today', 'week', 'month', 'year', 'custom'];
 
-    public string $preset = 'week';
+    public string $preset = 'month';
     public string $from = '';
     public string $to = '';
     public string $status = '';

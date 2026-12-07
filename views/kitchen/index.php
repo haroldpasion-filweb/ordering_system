@@ -20,7 +20,7 @@ $columnMeta = [
     Order::STATUS_PENDING => ['label' => 'Pending', 'tone' => 'pending'],
     Order::STATUS_CONFIRMED => ['label' => 'Confirmed', 'tone' => 'confirmed'],
     Order::STATUS_PROCESSING => ['label' => 'Processing', 'tone' => 'processing'],
-    Order::STATUS_READY_FOR_PICKUP => ['label' => 'Ready For Pickup', 'tone' => 'ready'],
+    Order::STATUS_READY_FOR_PICKUP => ['label' => Order::statusLabel(Order::STATUS_READY_FOR_PICKUP), 'tone' => 'ready'],
 ];
 
 $warningSeconds = Order::PRIORITY_WARNING_MINUTES * 60;

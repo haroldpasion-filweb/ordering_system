@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace app\controllers;
 
+use app\models\Order;
 use app\models\ReportFilter;
 use app\models\User;
 use app\services\InventoryReportService;
@@ -212,7 +213,11 @@ class ReportController extends Controller
         $statusRows = $service->statusBreakdown($this->filter());
         $volumeRows = $service->dailyVolume($this->filter());
         $statusLabels = array_map(
-            static fn(array $row): string => \app\models\Order::statusLabel((string) $row['status']),
+            static fn(array $row): string => Order::statusLabel((string) $row['status']),
+            $statusRows,
+        );
+        $statusColors = array_map(
+            static fn(array $row): string => Order::statusColor((string) $row['status']),
             $statusRows,
         );
         $statusValues = array_column($statusRows, 'orders');
@@ -231,6 +236,7 @@ class ReportController extends Controller
             ],
             'statusRows' => $statusRows,
             'statusLabels' => $statusLabels,
+            'statusColors' => $statusColors,
             'statusValues' => $statusValues,
             'volumeRows' => $volumeRows,
             'volumeLabels' => $volumeLabels,

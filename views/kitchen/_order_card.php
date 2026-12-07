@@ -57,6 +57,7 @@ $confirmedAt = $order->hasAttribute('confirmed_at') && $order->confirmed_at !== 
 
     <div class="kitchen-ticket-meta">
         <p class="mb-0 kitchen-ticket-customer"><?= Html::encode($order->user->full_name ?: $order->user->username) ?></p>
+        <?= $this->render('/shared/_order_status_badge', ['status' => (string) $order->status]) ?>
         <span class="kitchen-ticket-flag" data-level="<?= Html::encode($priority) ?>"<?= $priorityBadge === '' ? ' hidden' : '' ?>><?= Html::encode($priorityBadge) ?></span>
     </div>
 

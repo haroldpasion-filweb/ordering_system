@@ -10,18 +10,22 @@ entry:
   - GET /sales/kitchen-board
 files:
   - controllers/KitchenController.php
+  - models/Order.php
   - views/kitchen/index.php
   - views/kitchen/_order_card.php
+  - views/shared/_order_status_badge.php
   - web/css/cafebara-theme.css
 tests:
   - tests/Unit/Frontend/KitchenBoardTest.php
+  - tests/Unit/Models/OrderTest.php
 data: [orders.confirmed_at, orders.status]
 config: [Navigation::KITCHEN_BOARD]
-connections: []
+connections:
+  - order-status-ui: kitchen tickets use the shared Order status tone and badge.
 hubs:
   - hub-navigation: The board route comes from Navigation::KITCHEN_BOARD.
   - hub-theme: Rail and ticket colors use Cafébara tokens with dark overrides.
-updated: 2026-11-27
+updated: 2026-12-07
 ---
 
 # Kitchen order board
@@ -47,7 +51,7 @@ http://localhost:8080/sales/kitchen-board
 - entry: `KitchenController::actionIndex` groups orders by status and passes `columns`, `counts` and stats.
 - logic: `Order::queueElapsedSeconds` and `Order::priorityLevel` seed the server-rendered timer.
 - data: `orders.confirmed_at` drives the live browser timer; `orders.status` selects the rail.
-- presentation: `views/kitchen/index.php` renders rails, `views/kitchen/_order_card.php` renders tickets.
+- presentation: `views/kitchen/index.php` renders rails; `_order_card.php` renders each ticket with the shared status badge.
 - config: `Navigation::KITCHEN_BOARD` supplies the pretty URL.
 
 ## Flow
@@ -72,4 +76,5 @@ The focused unit test checks the scroll container CSS and the focusable rail mar
 
 ## Changelog
 
+- 2026-12-07 (feat, local): ticket status was implied by its rail only -> no badge on the ticket -> show the shared status badge. Test: KitchenBoardTest
 - 2026-11-27 (feat, local): long ticket queues scrolled the whole kitchen page -> the rail body had no height cap -> added internal overflow scrolling and a focusable rail. Test: KitchenBoardTest

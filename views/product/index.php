@@ -69,8 +69,9 @@ $batchFormId = Yii::$app->user->can('cart.add') ? 'product-batch-cart' : null;
     <?php if ($dataProvider->getCount() === 0) : ?>
         <div class="card admin-panel">
             <div class="card-body text-center py-5">
-                <h2 class="h5">No products match your filters</h2>
-                <p class="text-body-secondary mb-0">Try a different search or category.</p>
+                <span class="cafebara-empty-icon" aria-hidden="true"><i class="bi bi-cup-hot"></i></span>
+                <h2 class="h5 mt-3">No drinks found matching your search.</h2>
+                <p class="text-body-secondary mb-0">Try another category or keyword.</p>
             </div>
         </div>
     <?php endif; ?>

@@ -41,6 +41,15 @@ class Order extends ActiveRecord
     public const PRIORITY_WARNING_MINUTES = 15;
     public const PRIORITY_CRITICAL_MINUTES = 30;
 
+    private const STATUS_PRESENTATION = [
+        self::STATUS_PENDING => ['label' => 'Pending', 'tone' => 'pending', 'color' => '#a56a00'],
+        self::STATUS_CONFIRMED => ['label' => 'Confirmed', 'tone' => 'confirmed', 'color' => '#2d6e9a'],
+        self::STATUS_PROCESSING => ['label' => 'Processing', 'tone' => 'processing', 'color' => '#b85e16'],
+        self::STATUS_READY_FOR_PICKUP => ['label' => 'Ready for pickup', 'tone' => 'ready', 'color' => '#087e8b'],
+        self::STATUS_COMPLETED => ['label' => 'Completed', 'tone' => 'completed', 'color' => '#2f7040'],
+        self::STATUS_CANCELLED => ['label' => 'Cancelled', 'tone' => 'cancelled', 'color' => '#a8321c'],
+    ];
+
     private const NEXT_STATUSES = [
         self::STATUS_PENDING => self::STATUS_CONFIRMED,
         self::STATUS_CONFIRMED => self::STATUS_PROCESSING,
@@ -50,27 +59,22 @@ class Order extends ActiveRecord
 
     public static function statusValues(): array
     {
-        return [
-            self::STATUS_PENDING,
-            self::STATUS_CONFIRMED,
-            self::STATUS_PROCESSING,
-            self::STATUS_READY_FOR_PICKUP,
-            self::STATUS_COMPLETED,
-            self::STATUS_CANCELLED,
-        ];
+        return array_keys(self::STATUS_PRESENTATION);
     }
 
     public static function statusLabel(string $status): string
     {
-        return match ($status) {
-            self::STATUS_PENDING => 'Pending',
-            self::STATUS_CONFIRMED => 'Confirmed',
-            self::STATUS_PROCESSING => 'Processing',
-            self::STATUS_READY_FOR_PICKUP => 'Ready for pickup',
-            self::STATUS_COMPLETED => 'Completed',
-            self::STATUS_CANCELLED => 'Cancelled',
-            default => ucfirst(str_replace('_', ' ', $status)),
-        };
+        return self::STATUS_PRESENTATION[$status]['label'] ?? ucfirst(str_replace('_', ' ', $status));
+    }
+
+    public static function statusTone(string $status): string
+    {
+        return self::STATUS_PRESENTATION[$status]['tone'] ?? 'unknown';
+    }
+
+    public static function statusColor(string $status): string
+    {
+        return self::STATUS_PRESENTATION[$status]['color'] ?? '#6c757d';
     }
 
     public static function tableName(): string

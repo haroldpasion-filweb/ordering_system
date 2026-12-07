@@ -11,22 +11,17 @@ use yii\web\View;
 
 ChartJsAsset::register($this);
 
-$statuses = [
-    Order::STATUS_PENDING => 'Pending',
-    Order::STATUS_CONFIRMED => 'Confirmed',
-    Order::STATUS_PROCESSING => 'Processing',
-    Order::STATUS_READY_FOR_PICKUP => 'Ready for pickup',
-    Order::STATUS_COMPLETED => 'Completed',
-    Order::STATUS_CANCELLED => 'Cancelled',
-];
-$labels = array_values($statuses);
+$statuses = Order::statusValues();
+$labels = array_map([Order::class, 'statusLabel'], $statuses);
+$colors = array_map([Order::class, 'statusColor'], $statuses);
 $values = array_map(
     static fn (string $status): int => (int) ($orderStatusCounts[$status] ?? 0),
-    array_keys($statuses),
+    $statuses,
 );
 $chartData = Json::htmlEncode([
     'labels' => $labels,
     'values' => $values,
+    'colors' => $colors,
 ]);
 
 $this->registerJs(<<<JS
@@ -44,7 +39,7 @@ if (statusChartCanvas && window.Chart) {
             datasets: [{
                 label: 'Orders',
                 data: chartData.values,
-                backgroundColor: ['#c98c5d', '#a96a3d', '#89431c', '#0d6efd', '#56805d', '#a44a3f'],
+                backgroundColor: chartData.colors,
                 borderRadius: 6,
                 maxBarThickness: 48
             }]

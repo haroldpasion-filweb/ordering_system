@@ -40,7 +40,15 @@ $provider = new ArrayDataProvider([
                 <?php foreach ($provider->getModels() as $row) : ?>
                     <tr>
                         <?php foreach ($columns as $column) : ?>
-                            <td><?= Html::encode(ReportFormat::value($row, $column)) ?></td>
+                            <td>
+                                <?php if (($column['type'] ?? '') === 'status') : ?>
+                                    <?= $this->render('../shared/_order_status_badge', [
+                                        'status' => (string) ($row[$column['attribute']] ?? ''),
+                                    ]) ?>
+                                <?php else : ?>
+                                    <?= Html::encode(ReportFormat::value($row, $column)) ?>
+                                <?php endif; ?>
+                            </td>
                         <?php endforeach; ?>
                     </tr>
                 <?php endforeach; ?>

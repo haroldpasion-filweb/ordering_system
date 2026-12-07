@@ -73,9 +73,7 @@ $formatSeconds = static function (?int $seconds): string {
             <div class="row g-3">
                 <div class="col-6 col-lg-3">
                     <span class="d-block text-body-secondary small">Status</span>
-                    <span class="order-status badge">
-                        <?= Html::encode(Order::statusLabel((string) $model->status)) ?>
-                    </span>
+                    <?= $this->render('../shared/_order_status_badge', ['status' => (string) $model->status]) ?>
                     <?php if ($priority === 'warning') : ?>
                         <span class="ms-1 badge text-bg-warning">Waiting 15+ min</span>
                     <?php elseif ($priority === 'critical') : ?>
@@ -183,13 +181,10 @@ $formatSeconds = static function (?int $seconds): string {
                 <?php foreach ($model->statusHistory as $history) : ?>
                     <div class="d-flex flex-wrap gap-2 list-group-item justify-content-between">
                         <div>
-                            <strong>
-                                <?= Html::encode(Order::statusLabel((string) $history->to_status)) ?>
-                            </strong>
+                            <?= $this->render('../shared/_order_status_badge', ['status' => (string) $history->to_status]) ?>
                             <?php if ($history->from_status !== null) : ?>
-                                <span class="text-body-secondary">
-                                    from <?= Html::encode(Order::statusLabel((string) $history->from_status)) ?>
-                                </span>
+                                <span class="text-body-secondary">from</span>
+                                <?= $this->render('../shared/_order_status_badge', ['status' => (string) $history->from_status]) ?>
                             <?php endif; ?>
                         </div>
                         <div class="text-end text-body-secondary small">

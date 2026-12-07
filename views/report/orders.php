@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use app\models\Order;
 use app\services\Navigation;
 
 use yii\helpers\Html;
@@ -14,6 +15,7 @@ use yii\helpers\Html;
 /** @var array<string, string> $summary */
 /** @var list<array{status: string, orders: int}> $statusRows */
 /** @var list<string> $statusLabels */
+/** @var list<string> $statusColors */
 /** @var list<int> $statusValues */
 /** @var list<array{date: string, orders: int}> $volumeRows */
 /** @var list<string> $volumeLabels */
@@ -49,7 +51,7 @@ $this->params['breadcrumbs'][] = $this->title;
             'datasets' => [[
                 'label' => 'Orders',
                 'data' => $statusValues,
-                'backgroundColor' => ['#c98c5d', '#a96a3d', '#89431c', '#0d6efd', '#56805d', '#a44a3f'],
+                'backgroundColor' => $statusColors,
             ]],
             'options' => ['plugins' => ['legend' => ['display' => true, 'position' => 'bottom']]],
         ]) ?>
@@ -82,7 +84,7 @@ $this->params['breadcrumbs'][] = $this->title;
                 none
             <?php else : ?>
                 <?= Html::encode(implode(', ', array_map(
-                    static fn(array $row): string => ucfirst($row['status']) . ': ' . $row['orders'],
+                    static fn(array $row): string => Order::statusLabel((string) $row['status']) . ': ' . $row['orders'],
                     $statusRows,
                 ))) ?>
             <?php endif; ?>

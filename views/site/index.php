@@ -5,6 +5,7 @@ use yii\helpers\Html;
 
 /** @var yii\data\ActiveDataProvider $featuredDataProvider */
 /** @var list<app\models\Product> $specialProducts */
+/** @var array<int, string> $categories */
 /** @var array<int, int> $favoriteIds */
 /** @var array<int, array{average: float, count: int}> $ratingSummaries */
 /** @var list<array{product_id: int, product_name: string, quantity: int}> $bestSellers */
@@ -45,12 +46,44 @@ $batchFormId = Yii::$app->user->can('cart.add') ? 'home-batch-cart' : null;
                         </span>
                         <span>
                             <strong>Your cafe, your pace</strong>
-                            <small>What's good dawg</small>
+                            <small>Your neighborhood coffee, made your way</small>
                         </span>
                     </div>
                 </div>
             </div>
         </div>
+    </section>
+
+    <section class="cafebara-home-discovery mb-4" aria-label="Find drinks and treats">
+        <?= Html::beginForm(Navigation::url(Navigation::PRODUCT_INDEX), 'get', [
+            'class' => 'cafebara-home-search',
+            'role' => 'search',
+        ]) ?>
+        <?= Html::label('Search the menu', 'home-menu-search', ['class' => 'visually-hidden']) ?>
+        <?= Html::input('search', 'q', '', [
+            'id' => 'home-menu-search',
+            'class' => 'form-control',
+            'placeholder' => 'Search coffee, tea, or pastries',
+        ]) ?>
+        <?= Html::submitButton('<i class="bi bi-search" aria-hidden="true"></i><span>Search menu</span>', [
+            'class' => 'btn btn-primary',
+            'encode' => false,
+        ]) ?>
+        <?= Html::endForm() ?>
+        <?php if ($categories !== []) : ?>
+            <nav class="cafebara-home-categories" aria-label="Browse product categories">
+                <span class="cafebara-home-categories-label">Browse by category</span>
+                <div class="cafebara-category-chips">
+                    <?php foreach ($categories as $id => $name) : ?>
+                        <?= Html::a(
+                            $name,
+                            Navigation::url(Navigation::PRODUCT_INDEX, ['category_id' => $id]),
+                            ['class' => 'btn btn-sm btn-outline-primary'],
+                        ) ?>
+                    <?php endforeach; ?>
+                </div>
+            </nav>
+        <?php endif; ?>
     </section>
 
     <div class="row g-4">

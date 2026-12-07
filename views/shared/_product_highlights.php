@@ -29,9 +29,9 @@ $specialIds = array_map(static fn ($product): int => (int) $product->id, $specia
             <?= Html::a('Browse menu', Navigation::url(Navigation::MENU), ['class' => 'btn btn-outline-primary btn-sm']) ?>
         </div>
         <?php if ($specialProducts !== []) : ?>
-            <div class="row g-3 mb-4">
+            <div class="row g-3 mb-4 cafebara-product-grid">
                 <?php foreach ($specialProducts as $product) : ?>
-                    <div class="col-12 col-sm-6 col-xl-4">
+                    <div class="col-6 col-sm-6 col-xl-4">
                         <?= $this->render('_product_card', [
                             'product' => $product,
                             'batchFormId' => $batchFormId,
@@ -45,9 +45,9 @@ $specialIds = array_map(static fn ($product): int => (int) $product->id, $specia
         <div class="border-top border-primary-subtle pt-4">
             <h2 class="mb-1 fw-bold h4">Featured drinks & bites</h2>
             <p class="mb-3 text-body-secondary small">Customer favorites and new picks from the menu.</p>
-            <div class="row g-3">
+            <div class="row g-3 cafebara-product-grid">
                 <?php foreach ($featuredProducts as $product) : ?>
-                    <div class="col-12 col-sm-6 col-xl-4">
+                    <div class="col-6 col-sm-6 col-xl-4">
                         <?= $this->render('_product_card', [
                             'product' => $product,
                             'batchFormId' => in_array((int) $product->id, $specialIds, true) ? null : $batchFormId,

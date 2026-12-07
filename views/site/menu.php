@@ -79,9 +79,9 @@ $batchFormId = (!Yii::$app->user->isGuest && Yii::$app->user->can('cart.add'))
         <?= $this->render('../shared/_batch_cart', ['batchFormId' => $batchFormId]) ?>
     <?php endif; ?>
 
-    <div class="row g-3 mb-4">
+    <div class="row g-3 mb-4 cafebara-product-grid">
         <?php foreach ($dataProvider->getModels() as $product) : ?>
-            <div class="col-12 col-sm-6 col-lg-4 col-xxl-3">
+            <div class="col-6 col-sm-6 col-lg-4 col-xxl-3">
                 <?= $this->render('../shared/_product_card', [
                     'product' => $product,
                     'batchFormId' => $batchFormId,
