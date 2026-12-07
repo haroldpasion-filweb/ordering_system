@@ -33,6 +33,7 @@ $this->title = 'Activity log #' . $model->id;
                 ['attribute' => 'method', 'value' => $model->method ?? 'Not recorded'],
                 ['attribute' => 'status_code', 'label' => 'Status', 'value' => $model->status_code ?? 'Not recorded'],
                 ['attribute' => 'route', 'label' => 'Route'],
+                ['attribute' => 'ip_address', 'label' => 'IP', 'value' => $model->ip_address ?: 'Not recorded'],
                 'summary',
                 ['attribute' => 'created_at', 'label' => 'Time', 'format' => 'datetime'],
             ],

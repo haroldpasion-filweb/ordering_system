@@ -80,6 +80,31 @@ final class ActivityLogCest
         $I->assertSame(302, (int) $logoutLog->status_code);
     }
 
+    public function requestIpIsRecordedAndShownInActivityLog(FunctionalTester $I): void
+    {
+        $customer = $this->user($I, 'customer');
+        $I->haveServerParameter('REMOTE_ADDR', '192.0.2.44');
+        $I->haveHttpHeader('X-Forwarded-For', '198.51.100.77');
+        $I->amLoggedInAs($customer);
+        $I->amOnRoute('site/profile');
+        $log = ActivityLog::findOne([
+            'user_id' => $customer->id,
+            'event' => ActivityLog::PROFILE_VIEWED,
+            'route' => 'site/profile',
+        ]);
+        $I->assertNotNull($log);
+        $I->assertSame('192.0.2.44', $log->ip_address);
+        $I->assertNotSame('198.51.100.77', $log->ip_address);
+
+        $I->amLoggedInAs($this->user($I, 'admin'));
+        $I->amOnRoute('activity-log/index', ['ActivityLogSearch' => ['id' => $log->id]]);
+        $I->see('IP', 'thead');
+        $I->see($log->ip_address, 'tbody');
+        $I->amOnRoute('activity-log/view', ['id' => $log->id]);
+        $I->see('IP');
+        $I->see($log->ip_address);
+    }
+
     public function activityPageIsAdminOnlyAndSidebarGroupsStartOpen(FunctionalTester $I): void
     {
         $admin = $this->user($I, 'admin');

@@ -11,6 +11,7 @@ use yii\db\ActiveRecord;
 /**
  * @property int $id
  * @property int|null $user_id
+ * @property string|null $ip_address
  * @property string|null $username_snapshot
  * @property string $event
  * @property string|null $route

@@ -74,6 +74,7 @@ $value = static fn($value): string => is_scalar($value) ? (string) $value : '';
             ['attribute' => 'method', 'value' => static fn(ActivityLog $log): string => $log->method ?? 'Not recorded'],
             ['attribute' => 'status_code', 'label' => 'Status', 'value' => static fn(ActivityLog $log): string => $log->status_code === null ? 'Not recorded' : (string) $log->status_code],
             ['attribute' => 'route', 'label' => 'Route'],
+            ['attribute' => 'ip_address', 'label' => 'IP', 'value' => static fn(ActivityLog $log): string => $log->ip_address ?: 'Not recorded'],
             ['label' => 'Actions', 'format' => 'raw', 'visible' => Yii::$app->user->can('activityLog.view'), 'value' => static fn(ActivityLog $log): string => Html::a('View', ['view', 'id' => $log->id], ['class' => 'btn btn-sm btn-primary'])],
         ],
     ]) ?>

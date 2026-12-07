@@ -20,6 +20,7 @@ files:
   - modules/api/controllers/AuthController.php
   - modules/api/controllers/ActivityController.php
   - migrations/m261203_010000_add_activity_log_username_snapshot.php
+  - migrations/m261207_000000_add_activity_log_ip_address.php
 tests:
   - tests/Functional/ActivityLogCest.php
   - tests/Functional/ApiCustomerCest.php
@@ -49,12 +50,12 @@ Authorized administrators review recorded activity across web and API requests.
 
 ## Chain
 - Controllers and response events invoke `ActivityLogger`.
-- `ActivityLog` stores the actor and request fields; `ActivityLogSearch` filters the list.
+- `ActivityLog` stores the actor, Yii's trusted request IP, and request fields; `ActivityLogSearch` filters the list.
 - Activity views display the records.
 
 ## Flow
 1. `ActivityLogger::bootstrap` registers request, authentication, and response handlers.
-2. `ActivityLogger::record` stores explicit activity and a username snapshot.
+2. `ActivityLogger::record` stores explicit activity, a username snapshot, and the validated request IP.
 3. `ActivityLogger::recordResponse` adds final response status and records other activity.
 4. `ActivityLogSearch::search` retrieves activity for authorized viewers, including snapshot names.
 5. `ActivityLog::actorLabel` displays the snapshot, legacy username, or unknown label.
@@ -65,12 +66,14 @@ Authorized administrators review recorded activity across web and API requests.
 - Final request status is unavailable until the response is sent; non-request records may omit it.
 - Mobile screen views arrive from `POST /api/activity` (`ActivityController`) as `visit` rows with route `mobile/<screen>`; other mobile actions are logged server-side by the generic API handler.
 - Explicit records preserve a caller-provided source when the request is already in a web controller; actor snapshots are kept when a known name is provided even if the user row is gone.
-- Run the snapshot migration before deploying code that reads or writes the new column.
+- Run the activity-log migrations before deploying code that reads or writes new columns.
+- IP uses Yii `Request::getUserIP()`; forwarded headers are honored only for proxies in `request.trustedHosts`, otherwise the direct peer (often the proxy) is recorded.
 
 ## Tests
-- Functional activity, loyalty, and API customer tests cover audit details and retention.
+- `ActivityLogCest` covers audit details, retention, request IP capture (including ignoring untrusted forwarded IPs), and IP display in the list and detail views; loyalty and API customer tests cover related records.
 
 ## Changelog
+- 2026-12-07 (feat, local): activity entries lacked requester IP -> request address was not stored -> capture Yii's validated request IP and show it in the log. Test: ActivityLogCest::requestIpIsRecordedAndShownInActivityLog
 - 2026-12-07 (fix, local): non-customer app requests were accepted -> no role guard -> reject them before actions. Test: ApiCest::customerAppOnlyAcceptsCustomerAccounts
 - 2026-12-04 (feat, local): mobile navigation was unlogged -> no client report route -> add allow-listed POST /api/activity visits. Test: ActivityLogCest::mobileScreenViewsAreLoggedFromAllowListedScreensOnly
 - 2026-12-03 (fix, local): missing audit details -> absent snapshots and request context -> capture actors and final statuses. Test: ActivityLogCest

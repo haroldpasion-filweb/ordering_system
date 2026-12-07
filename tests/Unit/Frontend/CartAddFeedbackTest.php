@@ -46,4 +46,23 @@ final class CartAddFeedbackTest extends Unit
         self::assertStringContainsString('    .cafebara-cart-toast-container {', $css);
         self::assertStringContainsString('.cafebara-cart-toast-container .toast {', $css);
     }
+
+    public function testProductDetailAddUsesTheSameCartFeedback(): void
+    {
+        $view = (string) file_get_contents(dirname(__DIR__, 3) . '/views/product/view.php');
+
+        self::assertStringContainsString("'data-cart-ajax' => '1'", $view);
+    }
+
+    public function testCartPageAppliesSuccessfulUpdatesWithoutReloading(): void
+    {
+        $view = (string) file_get_contents(dirname(__DIR__, 3) . '/views/cart/index.php');
+        $js = (string) file_get_contents(dirname(__DIR__, 3) . '/web/js/mini-cart.js');
+
+        self::assertStringContainsString('data-cart-page-feedback', $view);
+        self::assertStringContainsString('data-cart-page-count', $view);
+        self::assertStringContainsString('data-cart-page-total', $view);
+        self::assertStringContainsString('applyCartPage(data)', $js);
+        self::assertStringContainsString("showPageFeedback('Updating cart…')", $js);
+    }
 }

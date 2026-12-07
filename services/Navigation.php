@@ -52,6 +52,7 @@ final class Navigation
     public const CART_ADD_BATCH = 'cart.add-batch';
     public const CART_UPDATE_QUANTITY = 'cart.update-quantity';
     public const CART_REMOVE = 'cart.remove';
+    public const CART_CLEAR = 'cart.clear';
     public const CART_CHECKOUT = 'cart.checkout';
     public const FAVORITE_INDEX = 'favorite.index';
     public const FAVORITE_ADD = 'favorite.add';
@@ -157,6 +158,7 @@ final class Navigation
         self::CART_ADD_BATCH => ['route' => 'cart/add-batch', 'pattern' => 'cart/add-batch'],
         self::CART_UPDATE_QUANTITY => ['route' => 'cart/update', 'pattern' => 'sales/cart/update/<id:\d+>'],
         self::CART_REMOVE => ['route' => 'cart/remove', 'pattern' => 'sales/cart/remove'],
+        self::CART_CLEAR => ['route' => 'cart/clear', 'pattern' => 'sales/cart/clear'],
         self::CART_CHECKOUT => ['route' => 'cart/checkout', 'pattern' => 'sales/cart/checkout'],
         self::FAVORITE_INDEX => ['route' => 'favorite/index', 'pattern' => 'sales/favorites'],
         self::FAVORITE_ADD => ['route' => 'favorite/add', 'pattern' => null],

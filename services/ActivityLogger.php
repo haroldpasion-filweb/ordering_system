@@ -308,8 +308,13 @@ final class ActivityLogger implements BootstrapInterface
                     $source = self::source(Yii::$app);
                 }
             }
+            $ipAddress = Yii::$app instanceof WebApplication ? Yii::$app->request->getUserIP() : null;
+            if (filter_var($ipAddress, FILTER_VALIDATE_IP) === false) {
+                $ipAddress = null;
+            }
             Yii::$app->db->createCommand()->insert(ActivityLog::tableName(), [
                 'user_id' => $resolvedUserId,
+                'ip_address' => $ipAddress,
                 'username_snapshot' => $actorName,
                 'event' => $event,
                 'route' => $route,
