@@ -313,7 +313,7 @@ class AdminRoleController extends Controller
             ));
         }
 
-        return $this->render('../admin-user/roles', [
+        return $this->render('@app/views/admin-user/roles', [
             'roles' => $roles,
             'permissions' => $auth->getPermissions(),
             'roleForm' => $roleForm,

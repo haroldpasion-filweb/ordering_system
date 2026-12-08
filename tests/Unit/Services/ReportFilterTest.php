@@ -28,12 +28,12 @@ final class ReportFilterTest extends Unit
         parent::setUp();
     }
 
-    public function testDefaultPresetIsWeek(): void
+    public function testDefaultPresetIsMonth(): void
     {
         $filter = new ReportFilter();
-        self::assertSame('week', $filter->preset);
+        self::assertSame('month', $filter->preset);
         [$from] = $filter->range();
-        self::assertSame('Monday', Yii::$app->formatter->asDate($from, 'php:l'));
+        self::assertSame('1', Yii::$app->formatter->asDate($from, 'php:j'));
     }
 
     public function testTodayCoversOneDay(): void

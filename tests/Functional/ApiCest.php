@@ -18,7 +18,7 @@ use yii\rbac\DbManager;
 final class ApiCest
 {
     private User $customer;
-    private string $password = 'ApiTest123!';
+    private string $password = 'ApiTest1234!';
     private int $productId;
 
     public function _before(FunctionalTester $I): void
