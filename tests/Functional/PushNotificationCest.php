@@ -22,7 +22,7 @@ final class PushNotificationCest
         }
     }
 
-    public function sendsSignedRequestAndRetriesTransientFailures(FunctionalTester $I): void
+    public function sendsSignedRequestAndDoesNotRetryInsideWebRequests(FunctionalTester $I): void
     {
         $userId = $this->userWithToken($I, 'tok-retry');
         $calls = [];
@@ -38,7 +38,8 @@ final class PushNotificationCest
 
         PushNotificationService::deliver([$userId], 'Hi', 'Body', ['type' => 'x']);
 
-        $I->assertSame(3, $fcmAttempts);
+        // Web requests make a single attempt (retries only run in console jobs).
+        $I->assertSame(1, $fcmAttempts);
         $I->assertStringContainsString('/projects/demo-project/messages:send', $calls[1]);
         $I->assertSame(1, $this->tokenCount('tok-retry'));
     }

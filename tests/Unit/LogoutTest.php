@@ -20,6 +20,7 @@ final class LogoutTest extends \Codeception\Test\Unit
     public function testRenderLogoutLinkWhenUserIsLoggedIn(): void
     {
         Yii::$app->request->setScriptUrl('/index.php');
+        Yii::$app->request->setUrl('/index.php');
         $user = $this->user();
 
         $controller = new SiteController(

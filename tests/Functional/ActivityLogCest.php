@@ -197,6 +197,8 @@ final class ActivityLogCest
         $I->assertSame('POST', $log->method);
         $I->assertSame(200, (int) $log->status_code);
 
+        // The functional app is shared across requests; drop the identity left by the previous one.
+        Yii::$app->user->setIdentity(null);
         $I->haveHttpHeader('Authorization', 'Bearer invalid');
         $I->sendAjaxPostRequest('/index.php?r=api/auth/logout');
         $I->seeResponseCodeIs(401);
