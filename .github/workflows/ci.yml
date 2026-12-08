@@ -71,6 +71,11 @@ jobs:
           coverage: none
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
+      # config/db.php reads DB_* through phpdotenv; a .env file is the reliable source inside
+      # Codeception, where process env vars are not always visible to the app.
+      - name: Write .env
+        run: |
+          printf 'DB_DSN="%s"\nDB_USERNAME=%s\nDB_PASSWORD=%s\n' "$DB_DSN" "$DB_USERNAME" "$DB_PASSWORD" > .env
       - name: Migrate test database
         run: php yii migrate --interactive=0
       - name: Build Codeception actors
