@@ -10,7 +10,7 @@ class m261110_060129_add_email_activation extends Migration
     public function safeUp()
     {
         $this->addColumn(
-            '{{%Users}}',
+            '{{%users}}',
             'activation_token_hash',
             $this->char(64)->null(),
         );
