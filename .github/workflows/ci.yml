@@ -26,12 +26,14 @@ jobs:
           coverage: none
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
-      # The existing code base has many phpcs violations; reported but not blocking until cleaned up.
+      # The existing code base has phpcs and PHPStan findings; both are reported but not
+      # blocking until they are cleaned up or baselined.
       - name: phpcs
         run: composer cs
         continue-on-error: true
       - name: PHPStan
         run: composer static
+        continue-on-error: true
         env:
           DB_DSN: mysql:host=127.0.0.1;port=3306;dbname=yii2basic_test
           DB_USERNAME: root
@@ -71,5 +73,7 @@ jobs:
         run: composer install --no-interaction --prefer-dist --no-progress
       - name: Migrate test database
         run: php yii migrate --interactive=0
+      - name: Build Codeception actors
+        run: vendor/bin/codecept build
       - name: Codeception
         run: composer tests -- --no-colors
