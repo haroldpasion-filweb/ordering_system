@@ -25,7 +25,7 @@ depends on or feeds; the reason for each link, entry points, flow, tests and got
 ## cart
 | slug | summary | links |
 |---|---|---|
-| drink-customization | Customers pick size, temperature, sweetness, milk and extras; price changes show live and reach orders. | cart-quantity, rest-api-customer |
+| product-options | Staff define each product's own options (size, temperature, add-ons) with price and inventory effects; customers choose them when ordering. | cart-quantity, rest-api-customer |
 | cart-add-feedback | Adding a product shows a toast with the new count and a direct View cart action. | cart-quantity |
 | cart-quantity | Update or clear cart line quantities from the cart page and mini cart. | |
 

@@ -102,7 +102,7 @@ default page size comes from the admin settings page size.
 | GET | `/api/orders/{id}` | bearer, `order.view` | One order with items. |
 | POST | `/api/orders/{id}/cancel` | bearer, `order.cancel` | Cancel a cancellable order. |
 | GET | `/api/cart` | bearer, `cart.index` | Current cart lines with nullable product `image_url`, subtotals and count. Cart mutations return the same summary. |
-| POST | `/api/cart/items` | bearer, `cart.add` | Add `{product_id, quantity, options?}` to the cart. `options` is `{size, temperature, sweetness, milk, extras[]}` from the product's `customization`; missing groups use defaults, unknown values return 400. Lines return `unit_price`, `options` and `options_label`. |
+| POST | `/api/cart/items` | bearer, `cart.add` | Add `{product_id, quantity, options?}` to the cart. `options` maps each group `key` from the product's `customization` to a choice `value` (a list for multi-select groups); missing groups use the default, unknown values return 400. Options are defined per product by staff and may also use inventory. Lines return `unit_price`, `options` and `options_label`. |
 | PATCH | `/api/cart/items/{id}` | bearer, `cart.update` | Set quantity; `0` removes the line. |
 | DELETE | `/api/cart/items/{id}` | bearer, `cart.remove` | Remove one cart line. |
 | DELETE | `/api/cart` | bearer, `cart.remove` | Empty the cart. |

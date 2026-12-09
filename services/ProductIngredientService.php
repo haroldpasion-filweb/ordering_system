@@ -90,10 +90,15 @@ final class ProductIngredientService
      * Checks stock for a proposed basket before it is written to the cart.
      *
      * @param array<int, int> $quantities product ID => quantity
+     * @param array<int, array<string, string|list<string>>> $selections product ID => chosen options
      */
-    public static function validateQuantities(array $quantities): void
+    public static function validateQuantities(array $quantities, array $selections = []): void
     {
-        self::assertStock(self::requirementsForQuantities($quantities));
+        $effects = [];
+        foreach ($selections as $productId => $selection) {
+            $effects[(int) $productId] = ProductOptions::effects($selection);
+        }
+        self::assertStock(self::requirementsForQuantities($quantities, $effects));
     }
 
     /**
@@ -159,21 +164,38 @@ final class ProductIngredientService
     private static function requirements(Order $order): array
     {
         $quantities = [];
-        $items = $order->getItems()->select(['product_id', 'quantity'])->asArray()->all();
+        $extraNeeds = [];
+        $items = $order->getItems()->select(['product_id', 'quantity', 'options'])->asArray()->all();
         foreach ($items as $item) {
             $productId = (int) $item['product_id'];
-            $quantities[$productId] = ($quantities[$productId] ?? 0) + (int) $item['quantity'];
+            $quantity = (int) $item['quantity'];
+            $quantities[$productId] = ($quantities[$productId] ?? 0) + $quantity;
+            // Chosen options use inventory too (a Large uses more milk, an extra shot uses coffee).
+            // Effects come from the snapshot taken when the order was placed.
+            foreach (ProductOptions::snapshotEffects($item['options'] ?? null) as $effect) {
+                $extraNeeds[] = ['inventory_id' => $effect['inventory_id'], 'needed' => $effect['quantity'] * $quantity];
+            }
         }
 
-        return self::requirementsForQuantities($quantities);
+        return self::requirementsForQuantities($quantities, [], $extraNeeds);
     }
 
     /**
      * @param array<int, int> $quantities product ID => quantity
+     * @param array<int, list<array{inventory_id: int, quantity: int}>> $effects product ID => inventory use per product from its options
+     * @param list<array{inventory_id: int, needed: int}> $extraNeeds ready-made option needs (already multiplied by quantity)
      * @return array<int, array{name: string, needed: int}>
      */
-    private static function requirementsForQuantities(array $quantities): array
+    private static function requirementsForQuantities(array $quantities, array $effects = [], array $extraNeeds = []): array
     {
+        foreach ($effects as $productId => $productEffects) {
+            foreach ($productEffects as $effect) {
+                $extraNeeds[] = [
+                    'inventory_id' => $effect['inventory_id'],
+                    'needed' => $effect['quantity'] * ($quantities[(int) $productId] ?? 0),
+                ];
+            }
+        }
         $needs = [];
         $ingredients = ProductIngredient::find()
             ->where(['product_id' => array_keys($quantities)])
@@ -196,7 +218,23 @@ final class ProductIngredientService
             $needs[$inventoryId]['needed'] += (int) $ingredient->quantity_required * $quantity;
         }
 
-        return $needs;
+        $unnamed = [];
+        foreach ($extraNeeds as $extra) {
+            $inventoryId = (int) $extra['inventory_id'];
+            if (!isset($needs[$inventoryId])) {
+                $needs[$inventoryId] = ['name' => 'Inventory item #' . $inventoryId, 'needed' => 0];
+                $unnamed[] = $inventoryId;
+            }
+            $needs[$inventoryId]['needed'] += (int) $extra['needed'];
+        }
+        if ($unnamed !== []) {
+            foreach (Inventory::find()->where(['id' => $unnamed])->all() as $item) {
+                $needs[(int) $item->id]['name'] = $item->name;
+            }
+        }
+
+        // A smaller size can use less than the recipe, but never less than nothing.
+        return array_filter($needs, static fn(array $need): bool => $need['needed'] > 0);
     }
 
     /**

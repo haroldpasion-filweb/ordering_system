@@ -15,6 +15,7 @@ use app\models\ProductSearch;
 use app\services\FavoriteService;
 use app\services\NotificationService;
 use app\services\ProductIngredientService;
+use app\services\ProductOptionService;
 use app\services\ProductReportService;
 use app\services\ReviewService;
 use Yii;
@@ -441,7 +442,10 @@ class ProductController extends Controller
                 && ProductIngredientService::sync(
                     $model,
                     (array) $this->request->post('ingredients', []),
-                );
+                )
+                // Only touch the options when the form that edits them was submitted.
+                && ($this->request->post('option_groups_submitted') === null
+                    || ProductOptionService::sync($model, $this->request->post('option_groups')));
             if ($saved) {
                 $transaction->commit();
 

@@ -74,9 +74,8 @@ class OrderService
                 }
 
                 $product = $products[$productId];
-                $options = DrinkOptions::normalize($product, $requestedItem['options'] ?? []);
-                $unitPrice = $unitPriceOverride
-                    ?? ($options === [] ? (float) $product->price : DrinkOptions::unitPrice($product, $options));
+                $options = ProductOptions::normalize($product, $requestedItem['options'] ?? []);
+                $unitPrice = $unitPriceOverride ?? ProductOptions::unitPrice($product, $options);
                 $total += $unitPrice * $quantity;
 
                 $item = new OrderItem([
@@ -84,7 +83,7 @@ class OrderService
                     'product_id' => $product->id,
                     'product_name' => $product->name,
                     'quantity' => $quantity,
-                    'options' => DrinkOptions::encode($options),
+                    'options' => ProductOptions::snapshot($product, $options),
                     'unit_price' => number_format($unitPrice, 2, '.', ''),
                     'subtotal' => number_format($unitPrice * $quantity, 2, '.', ''),
                 ]);
@@ -148,7 +147,7 @@ class OrderService
         try {
             $previousOptions = [];
             foreach (OrderItem::find()->where(['order_id' => $order->id])->all() as $previous) {
-                $previousOptions[(int) $previous->product_id] = DrinkOptions::decode($previous->options);
+                $previousOptions[(int) $previous->product_id] = ProductOptions::snapshotSelection($previous->options);
             }
             OrderItem::deleteAll(['order_id' => $order->id]);
 
@@ -166,11 +165,10 @@ class OrderService
 
                 $product = $products[$productId];
                 // An edit that only changes quantities keeps the drink customization already on the order.
-                $options = DrinkOptions::normalize(
-                    $product,
-                    $requestedItem['options'] ?? $previousOptions[$productId] ?? [],
-                );
-                $unitPrice = $options === [] ? (float) $product->price : DrinkOptions::unitPrice($product, $options);
+                $options = !empty($requestedItem['options'])
+                    ? ProductOptions::normalize($product, $requestedItem['options'])
+                    : ProductOptions::normalize($product, $previousOptions[$productId] ?? [], false);
+                $unitPrice = ProductOptions::unitPrice($product, $options);
                 $total += $unitPrice * $quantity;
 
                 $item = new OrderItem([
@@ -178,7 +176,7 @@ class OrderService
                     'product_id' => $product->id,
                     'product_name' => $product->name,
                     'quantity' => $quantity,
-                    'options' => DrinkOptions::encode($options),
+                    'options' => ProductOptions::snapshot($product, $options),
                     'unit_price' => number_format($unitPrice, 2, '.', ''),
                     'subtotal' => number_format($unitPrice * $quantity, 2, '.', ''),
                 ]);

@@ -79,6 +79,6 @@ class OrderItem extends ActiveRecord
      */
     public function getOptionsLabel(): string
     {
-        return \app\services\DrinkOptions::label(\app\services\DrinkOptions::decode($this->options));
+        return \app\services\ProductOptions::snapshotLabel($this->options);
     }
 }
