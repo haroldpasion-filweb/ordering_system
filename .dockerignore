@@ -1,0 +1,14 @@
+.git
+.github
+.env
+vendor
+node_modules
+tests
+runtime/*
+web/assets/*
+vagrant
+Vagrantfile
+docker-compose.yml
+features
+web/_pdo_check.php
+web/index-test.php
