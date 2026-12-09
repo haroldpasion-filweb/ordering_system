@@ -77,7 +77,8 @@ final class CartController extends Controller
     {
         $product = Product::findOne($id);
         $cart = new ShoppingCart();
-        $cart->add($id, $this->postedQuantity());
+        $options = $this->request->post('options', []);
+        $cart->add($id, $this->postedQuantity(), is_array($options) ? $options : []);
 
         return $this->cartResponse($cart, ($product?->name ?? 'Product') . ' added to your cart.');
     }
@@ -159,8 +160,14 @@ final class CartController extends Controller
             $cart->assertCheckoutToken($token);
 
             $items = [];
+            // Summary options are already checked against today's menu, so a choice the café
+            // removed since it was added falls back to the default instead of blocking checkout.
+            $options = [];
+            foreach ($cart->summary()['lines'] as $line) {
+                $options[(int) $line['product']->id] = $line['options'];
+            }
             foreach ($cart->items() as $productId => $quantity) {
-                $items[] = ['product_id' => $productId, 'quantity' => $quantity];
+                $items[] = ['product_id' => $productId, 'quantity' => $quantity, 'options' => $options[$productId] ?? []];
             }
             $order = (new OrderService())->create(
                 (int) Yii::$app->user->id,

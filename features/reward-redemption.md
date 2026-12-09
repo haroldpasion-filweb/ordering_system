@@ -23,6 +23,9 @@ files:
   - controllers/LoyaltyController.php
   - services/LoyaltyService.php
   - services/OrderService.php
+  - services/OrderStatusService.php
+  - models/Order.php
+  - tests/Functional/RewardRefundCest.php
   - tests/Functional/LoyaltyCest.php
   - tests/Unit/Services/RewardRedemptionTest.php
   - migrations/m261204_010000_add_reward_expires_at.php
@@ -38,7 +41,7 @@ connections:
 hubs:
   - hub-navigation: redeem and order links use Navigation keys.
   - hub-role-navigation: staff gain the permission-gated Reward catalog link but keep no personal rewards shortcut.
-updated: 2026-12-04
+updated: 2026-12-09
 ---
 
 # Reward redemption
@@ -97,6 +100,7 @@ The focused unit test checks the schema, service and form contract. The function
 
 ## Changelog
 
+- 2026-12-09 (fix, local): cancelled reward orders kept the points; edits repriced them -> no refund, edit allowed -> cancel adds ADJUST refund row, reward orders not editable. Test: RewardRefundCest
 - 2026-12-04 (fix, local): redeemed reward orders earned points when completed (free-food loop) -> earn ignored the redeem ledger row -> skip earning for orders with a TYPE_REDEEM transaction; add optional reward.expires_at (hidden and unredeemable once passed). Test: LoyaltyCest::redemptionDeductsPointsAndCreatesNotification, expiredRewardIsNotRedeemable
 - 2026-12-03 (fix, local): reward audit lacked request details -> explicit events omitted context -> record method and final status. Test: LoyaltyCest
 - 2026-12-02 (feat, local): rewards went stale -> no refresh or affordable count -> add permission-gated polling and shared availability query. Test: ApiCustomerCest

@@ -27,7 +27,7 @@ connections:
 hubs:
   - hub-navigation: The board route comes from Navigation::KITCHEN_BOARD.
   - hub-theme: Rail and ticket colors use Cafébara tokens with dark overrides.
-updated: 2026-12-07
+updated: 2026-12-09
 ---
 
 # Kitchen order board
@@ -78,6 +78,7 @@ Focused unit test checks scroll CSS/focusable rails and presence of display/inte
 
 ## Changelog
 
+- 2026-12-09 (fix, local): opening TV mode reset the normal board filter in that browser -> TV mode saved filter "all" on each refresh -> saveState skips display mode. Test: manual
 - 2026-12-07 (feat, local): board lacked monitor mode/interaction -> hard to run on TV -> add TV display layout+URL, fullscreen, search/rail filters, auto-refresh. Test: KitchenBoardTest
 - 2026-12-07 (feat, local): ticket status was implied by its rail only -> no badge on the ticket -> show the shared status badge. Test: KitchenBoardTest
 - 2026-11-27 (feat, local): long ticket queues scrolled the whole kitchen page -> the rail body had no height cap -> added internal overflow scrolling and a focusable rail. Test: KitchenBoardTest

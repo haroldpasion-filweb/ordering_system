@@ -7,7 +7,6 @@ namespace app\services;
 use app\models\Notification;
 use app\models\Order;
 use app\models\OrderStatusHistory;
-use app\models\User;
 use Yii;
 use yii\web\BadRequestHttpException;
 
@@ -111,6 +110,9 @@ final class OrderStatusService
             if (!$isProcessing && $changedBy === (int) $fresh->user_id) {
                 $this->notifyOrderManagers($fresh, $changedBy);
             }
+            if ($toStatus === Order::STATUS_CANCELLED) {
+                LoyaltyService::refundForCancelledOrder($fresh);
+            }
             if ($toStatus === Order::STATUS_COMPLETED) {
                 ProductIngredientService::deduct($fresh);
                 LoyaltyService::earnForCompletedOrder($fresh);
@@ -130,7 +132,7 @@ final class OrderStatusService
     public function notifyOrderManagers(Order $order, int $actorId): void
     {
         $auth = Yii::$app->authManager;
-        $userIds = User::find()->select('id')->where(['status' => User::STATUS_ACTIVE])->column();
+        $userIds = NotificationService::staffCandidateIds();
         $rows = [];
         $createdAt = time();
         $message = (string) $order->status === Order::STATUS_PENDING

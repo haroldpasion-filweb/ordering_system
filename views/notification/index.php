@@ -16,7 +16,12 @@ use yii\helpers\Html;
 $this->title = 'Notifications';
 ?>
 <div class="d-flex flex-wrap gap-2 mb-4 justify-content-between align-items-center">
-    <h1 class="mb-0 h3"><?= Html::encode($this->title) ?></h1>
+    <div>
+        <h1 class="mb-0 h3"><?= Html::encode($this->title) ?></h1>
+        <p class="mb-0 text-body-secondary small">
+            <?= $unreadCount === 0 ? 'You are all caught up.' : Html::encode($unreadCount . ' unread') ?>
+        </p>
+    </div>
     <?php if (Yii::$app->user->can('notification.read')) : ?>
         <?= Html::beginForm(Navigation::url(Navigation::NOTIFICATION_READ_ALL), 'POST', ['class' => 'm-0']) ?>
         <?= Html::submitButton('Mark all as read', [
@@ -38,23 +43,21 @@ $this->title = 'Notifications';
         <?php foreach ($dataProvider->getModels() as $notification): ?>
             <?php /** @var Notification $notification */ ?>
             <?php $isUnread = $notification->read_at === null; ?>
-            <div class="d-flex flex-wrap gap-3 list-group-item justify-content-between align-items-start border-start border-primary border-3 <?= $isUnread ? 'bg-primary-subtle' : '' ?>">
-                <div class="d-flex gap-3 align-items-start">
-                    <span class="fs-5 text-body-secondary" aria-hidden="true"><i class="bi <?= Html::encode($notification->categoryIconClass) ?>"></i></span>
-                    <div>
-                        <div class="d-flex flex-wrap gap-2 mb-1 align-items-center">
-                            <span class="badge <?= Html::encode($notification->categoryBadgeClass) ?>"><?= Html::encode($notification->categoryLabel) ?></span>
-                            <?php if ($isUnread): ?>
-                                <span class="badge text-bg-primary">Unread</span>
-                            <?php endif; ?>
-                        </div>
-                        <div class="<?= $isUnread ? 'fw-semibold' : '' ?>"><?= Html::encode($notification->label) ?></div>
-                        <div class="text-body-secondary small">
-                            <?= Html::encode(Yii::$app->formatter->asDatetime($notification->created_at)) ?>
-                        </div>
+            <div class="list-group-item cafebara-inbox-row is-<?= Html::encode($notification->resolvedCategory()) ?><?= $isUnread ? ' is-unread' : '' ?>">
+                <span class="cafebara-inbox-icon" aria-hidden="true"><i class="bi <?= Html::encode($notification->categoryIconClass) ?>"></i></span>
+                <div class="cafebara-inbox-body">
+                    <div class="cafebara-inbox-meta">
+                        <span class="cafebara-inbox-category"><?= Html::encode($notification->categoryLabel) ?></span>
+                        <time datetime="<?= Html::encode(date(DATE_ATOM, (int) $notification->created_at)) ?>" title="<?= Html::encode(Yii::$app->formatter->asDatetime($notification->created_at)) ?>">
+                            <?= Html::encode(Yii::$app->formatter->asRelativeTime($notification->created_at)) ?>
+                        </time>
+                        <?php if ($isUnread): ?>
+                            <span class="cafebara-inbox-pill">Unread</span>
+                        <?php endif; ?>
                     </div>
+                    <div class="cafebara-inbox-message"><?= Html::encode($notification->label) ?></div>
                 </div>
-                <div class="d-flex flex-wrap gap-2">
+                <div class="cafebara-inbox-actions">
                     <?php if ($isUnread && Yii::$app->user->can('notification.read')): ?>
                         <?= Html::beginForm(Navigation::url(Navigation::NOTIFICATION_READ, ['id' => $notification->id]), 'POST', ['class' => 'm-0']) ?>
                         <?= Html::submitButton('Mark as read', ['class' => 'btn btn-sm btn-primary']) ?>

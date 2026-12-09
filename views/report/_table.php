@@ -14,6 +14,8 @@ use yii\widgets\LinkPager;
 /** @var string $pageParam */
 
 $pageParam ??= 'page';
+$align = static fn(array $column): string =>
+    in_array($column['type'] ?? '', ['number', 'decimal', 'money'], true) ? 'text-end' : '';
 $provider = new ArrayDataProvider([
     'allModels' => $rows,
     'sort' => false,
@@ -25,7 +27,7 @@ $provider = new ArrayDataProvider([
         <thead>
             <tr class="cafebara-table-header">
                 <?php foreach ($columns as $column) : ?>
-                    <th scope="col"><?= Html::encode($column['label']) ?></th>
+                    <th scope="col" class="<?= $align($column) ?>"><?= Html::encode($column['label']) ?></th>
                 <?php endforeach; ?>
             </tr>
         </thead>
@@ -40,7 +42,7 @@ $provider = new ArrayDataProvider([
                 <?php foreach ($provider->getModels() as $row) : ?>
                     <tr>
                         <?php foreach ($columns as $column) : ?>
-                            <td>
+                            <td class="<?= $align($column) ?>">
                                 <?php if (($column['type'] ?? '') === 'status') : ?>
                                     <?= $this->render('../shared/_order_status_badge', [
                                         'status' => (string) ($row[$column['attribute']] ?? ''),

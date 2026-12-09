@@ -15,7 +15,7 @@ files:
   - views/report/_chart.php
 tests:
   - tests/Unit/Frontend/ThemeContrastTest.php
-updated: 2026-12-07
+updated: 2026-12-09
 ---
 
 # Cafébara light and dark theme
@@ -57,6 +57,9 @@ The theme hub defines how every screen follows `data-bs-theme`. Layouts, cards, 
 
 ## Changelog
 
+- 2026-12-09 (fix, local): card buttons rounder than others; restyle left dead CSS -> card .7rem radius, unused receipt/dashboard rules -> removed both. Test: Unit Frontend
+- 2026-12-09 (fix, local): long order numbers spilled out of kitchen tickets -> `nowrap` -> wrap ticket text; add shared back-office header, panel and role-group styles and right-aligned numeric columns. Test: ThemeContrastTest
+- 2026-12-09 (feat, local): admin and staff screens looked generic -> soft cards and pale table headers -> espresso sidebar and table headers, `.ops-*` tiles and staff order queue. Test: ThemeContrastTest
 - 2026-12-07 (feat, local): order status surfaces had neutral/mismatched colors -> no shared semantic tones -> add light/dark badge colors and align chart palette. Test: OrderTest
 - 2026-12-02 (feat, local): rewards view stayed stale -> static content -> poll and replace themed content when safe. Test: rewards-live.js
 - 2026-11-29 (feat, local): new sidebar badges inherited nav text size -> no compact rule -> added `.sidebar-nav-badge` with primary pill styling. Test: RoleNavigationTest
@@ -67,4 +70,3 @@ The theme hub defines how every screen follows `data-bs-theme`. Layouts, cards, 
 - 2026-11-27 (fix, local): chart labels stayed stale after a theme toggle -> Chart.js painted once -> toggle repaints every canvas. Test: ThemeContrastTest
 - 2026-11-27 (feat, local): kitchen scroll and rank chip lacked themed colors -> raw colors -> used var(--bs-*) tokens. Test: KitchenBoardTest
 - 2026-11-27 (feat, local): highlights had no themed surface -> no wrapping card -> added a token-based panel. Test: ProductHighlightsTest
-- 2026-11-27 (fix, local): loyalty caption and chart labels stayed light -> hardcoded colors -> switched to tokens and dark overrides. Test: ThemeContrastTest

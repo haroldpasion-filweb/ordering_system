@@ -18,5 +18,6 @@ class CafebaraThemeAsset extends AssetBundle
     public $js = [
         'js/password-toggle.js',
         'js/mini-cart.js',
+        'js/drink-options.js',
     ];
 }

@@ -39,6 +39,8 @@ class StaffController extends Controller
         $board = new OrderBoardService();
         $statusCounts = OrderStatistics::statusCounts();
         $userId = (int) Yii::$app->user->id;
+        $queue = array_merge(...array_values($board->boardColumns()));
+        usort($queue, static fn(Order $a, Order $b): int => [$a->created_at, $a->id] <=> [$b->created_at, $b->id]);
         $featuredProducts = Product::find()
             ->with(['categoryRecord', 'productIngredients.inventory'])
             ->where(['status' => Product::STATUS_ACTIVE, 'is_featured' => true])
@@ -53,9 +55,8 @@ class StaffController extends Controller
             ->all();
 
         return $this->render('index', [
-            'pendingOrderCount' => (int) ($statusCounts[Order::STATUS_PENDING] ?? 0),
-            'processingOrderCount' => (int) ($statusCounts[Order::STATUS_PROCESSING] ?? 0),
-            'readyForPickupCount' => (int) ($statusCounts[Order::STATUS_READY_FOR_PICKUP] ?? 0),
+            'queue' => $queue,
+            'queueCounts' => $board->statusCounts(),
             'completedTodayCount' => $board->completedToday(),
             'averagePreparationMinutes' => $board->averagePreparationMinutesToday(),
             'lowStockCount' => (int) Inventory::find()->lowStock()->count(),

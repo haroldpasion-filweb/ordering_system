@@ -25,6 +25,7 @@ depends on or feeds; the reason for each link, entry points, flow, tests and got
 ## cart
 | slug | summary | links |
 |---|---|---|
+| product-options | Staff define each product's own options (size, temperature, add-ons) with price and inventory effects; customers choose them when ordering. | cart-quantity, rest-api-customer |
 | cart-add-feedback | Adding a product shows a toast with the new count and a direct View cart action. | cart-quantity |
 | cart-quantity | Update or clear cart line quantities from the cart page and mini cart. | |
 

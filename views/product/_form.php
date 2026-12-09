@@ -295,6 +295,11 @@ $form = AdminActiveForm::begin([
     'ingredientRows' => $ingredientRows,
 ]) ?>
 
+<?= $this->render('_options', [
+    'model' => $model,
+    'inventoryItems' => $inventoryItems,
+]) ?>
+
 <div class="d-flex flex-wrap gap-2 mt-4 justify-content-end">
     <?= Html::a('Cancel', $cancelRoute, ['class' => 'btn btn-outline-secondary']) ?>
     <?= Html::submitButton('Save product', ['class' => 'btn btn-primary px-4']) ?>

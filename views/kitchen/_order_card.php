@@ -67,8 +67,11 @@ $search = strtolower(trim($order->order_number . ' ' . $customerName));
     <ul class="list-unstyled kitchen-ticket-items">
         <?php foreach ($order->items as $item) : ?>
             <li class="kitchen-ticket-item">
-                <span class="kitchen-ticket-qty"><?= Html::encode((string) $item->quantity) ?>&times;</span>
+                <span class="kitchen-ticket-qty"><span class="visually-hidden">Quantity </span><?= Html::encode((string) $item->quantity) ?>&times;</span>
                 <span class="kitchen-ticket-item-name"><?= Html::encode($item->product_name) ?></span>
+                <?php if ($item->getOptionsLabel() !== '') : ?>
+                    <small class="kitchen-ticket-item-options d-block"><?= Html::encode($item->getOptionsLabel()) ?></small>
+                <?php endif; ?>
             </li>
         <?php endforeach; ?>
     </ul>
@@ -80,7 +83,7 @@ $search = strtolower(trim($order->order_number . ' ' . $customerName));
         </time>
     </footer>
 
-    <div class="kitchen-ticket-actions">
+    <div class="kitchen-ticket-actions"<?= $displayMode ? ' data-display-actions' : '' ?>>
         <?php if ($canView) : ?>
             <?= Html::a('View order', Navigation::url(Navigation::ORDER_VIEW, ['id' => $order->id]), ['class' => 'btn btn-sm btn-outline-primary']) ?>
         <?php endif; ?>

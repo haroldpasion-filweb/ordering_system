@@ -152,12 +152,18 @@ JS, \yii\web\View::POS_READY, 'login-attempt-countdown');
     public function login(): bool
     {
         if ($this->validate()) {
-            Yii::$app->cache->delete($this->attemptKey());
+            $this->clearFailedAttempts();
             $duration = $this->rememberMe ? (int) ApplicationSettings::current()->idle_minutes * 60 : 0;
             return Yii::$app->user->login($this->getUser(), $duration);
         }
 
         return false;
+    }
+
+    /** Call after a successful sign-in that does not go through login() (the API issues tokens instead). */
+    public function clearFailedAttempts(): void
+    {
+        Yii::$app->cache->delete($this->attemptKey());
     }
 
     /**

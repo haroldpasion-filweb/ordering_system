@@ -125,14 +125,14 @@ $navGroups = [
                 'active' => str_starts_with($currentRoute, 'cart/'),
                 'badge' => $sidebarCartCount,
             ],
-            [
-                'label' => 'Notifications',
-                'icon' => 'bi-bell',
-                'visible' => $can('notification.index'),
-                'route' => Navigation::url(Navigation::NOTIFICATIONS),
-                'active' => str_starts_with($currentRoute, 'notification/'),
-                'badge' => $sidebarUnreadCount,
-            ],
+            // [
+            //     'label' => 'Notifications',
+            //     'icon' => 'bi-bell',
+            //     'visible' => $can('notification.index'),
+            //     'route' => Navigation::url(Navigation::NOTIFICATIONS),
+            //     'active' => str_starts_with($currentRoute, 'notification/'),
+            //     'badge' => $sidebarUnreadCount,
+            // ],
 
             [
                 'label' => 'Inventory',

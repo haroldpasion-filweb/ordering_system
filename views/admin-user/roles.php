@@ -444,7 +444,7 @@ $auditName = static fn(?int $id): string => $id === null ? '—' : ($auditNames[
                             <div class="col-12 col-lg-6 col-xxl-4" data-permission-group>
                                 <div class="p-2 border rounded-2 h-100">
                                     <div class="d-flex mb-2 justify-content-between align-items-center">
-                                        <span class="text-uppercase fw-semibold text-body-secondary small">
+                                        <span class="fw-bold small">
                                             <?= Html::encode($permissionModuleLabels[$module] ?? ucfirst($module)) ?>
                                         </span>
                                         <label class="mb-0 text-body-secondary small">

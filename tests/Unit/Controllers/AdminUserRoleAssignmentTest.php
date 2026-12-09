@@ -75,14 +75,14 @@ final class AdminUserRoleAssignmentTest extends Unit
             self::assertSame('Updated image user', $target->full_name);
             self::assertSame('photo.png', $target->image_name);
             self::assertSame('image/png', $target->image_mime);
-            self::assertNotEmpty($target->image_data);
+            self::assertNotEmpty(User::find()->select('image_data')->where(['id' => $target->id])->scalar());
 
             $_FILES = [];
             UploadedFile::reset();
             $controller->actionUpdate((int) $target->id);
             $target->refresh();
             self::assertSame('photo.png', $target->image_name);
-            self::assertNotEmpty($target->image_data);
+            self::assertNotEmpty(User::find()->select('image_data')->where(['id' => $target->id])->scalar());
         } finally {
             $_FILES = $previousFiles;
             UploadedFile::reset();

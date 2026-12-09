@@ -74,7 +74,8 @@ class OrderService
                 }
 
                 $product = $products[$productId];
-                $unitPrice = $unitPriceOverride ?? (float) $product->price;
+                $options = ProductOptions::normalize($product, $requestedItem['options'] ?? []);
+                $unitPrice = $unitPriceOverride ?? ProductOptions::unitPrice($product, $options);
                 $total += $unitPrice * $quantity;
 
                 $item = new OrderItem([
@@ -82,6 +83,7 @@ class OrderService
                     'product_id' => $product->id,
                     'product_name' => $product->name,
                     'quantity' => $quantity,
+                    'options' => ProductOptions::snapshot($product, $options),
                     'unit_price' => number_format($unitPrice, 2, '.', ''),
                     'subtotal' => number_format($unitPrice * $quantity, 2, '.', ''),
                 ]);
@@ -143,6 +145,19 @@ class OrderService
         $transaction = Yii::$app->db->beginTransaction();
 
         try {
+            // Staff may confirm the order after the check above; re-check under a row lock.
+            $lockedStatus = Yii::$app->db->createCommand(
+                'SELECT [[status]] FROM {{%orders}} WHERE [[id]] = :id FOR UPDATE',
+                [':id' => $order->id],
+            )->queryScalar();
+            if ($lockedStatus !== Order::STATUS_PENDING) {
+                throw new BadRequestHttpException('This order was already confirmed and can no longer be edited.');
+            }
+
+            $previousOptions = [];
+            foreach (OrderItem::find()->where(['order_id' => $order->id])->all() as $previous) {
+                $previousOptions[(int) $previous->product_id] = ProductOptions::snapshotSelection($previous->options);
+            }
             OrderItem::deleteAll(['order_id' => $order->id]);
 
             $total = 0.0;
@@ -158,7 +173,11 @@ class OrderService
                 }
 
                 $product = $products[$productId];
-                $unitPrice = (float) $product->price;
+                // An edit that only changes quantities keeps the drink customization already on the order.
+                $options = !empty($requestedItem['options'])
+                    ? ProductOptions::normalize($product, $requestedItem['options'])
+                    : ProductOptions::normalize($product, $previousOptions[$productId] ?? [], false);
+                $unitPrice = ProductOptions::unitPrice($product, $options);
                 $total += $unitPrice * $quantity;
 
                 $item = new OrderItem([
@@ -166,6 +185,7 @@ class OrderService
                     'product_id' => $product->id,
                     'product_name' => $product->name,
                     'quantity' => $quantity,
+                    'options' => ProductOptions::snapshot($product, $options),
                     'unit_price' => number_format($unitPrice, 2, '.', ''),
                     'subtotal' => number_format($unitPrice * $quantity, 2, '.', ''),
                 ]);

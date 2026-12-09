@@ -347,7 +347,13 @@ class OrderController extends Controller
     private function getReturnUrl(array|string $fallback): array|string
     {
         $returnUrl = $this->request->post('returnUrl');
-        if (is_string($returnUrl) && str_starts_with($returnUrl, '/')) {
+        // Only same-site paths: "//host" and "/\host" are treated by browsers as another site.
+        if (
+            is_string($returnUrl)
+            && str_starts_with($returnUrl, '/')
+            && !str_starts_with($returnUrl, '//')
+            && !str_starts_with($returnUrl, '/\\')
+        ) {
             return $returnUrl;
         }
 
