@@ -30,6 +30,7 @@ use yii\helpers\Url;
  * @property User|null $updatedBy
  * @property-read ProductIngredient[] $productIngredients
  * @property-read Inventory[] $ingredients
+ * @property-read ProductOptionGroup[] $optionGroups
  */
 class Product extends ActiveRecord
 {
@@ -124,6 +125,12 @@ class Product extends ActiveRecord
     public function getProductIngredients(): ActiveQuery
     {
         return $this->hasMany(ProductIngredient::class, ['product_id' => 'id']);
+    }
+
+    public function getOptionGroups(): ActiveQuery
+    {
+        return $this->hasMany(ProductOptionGroup::class, ['product_id' => 'id'])
+            ->orderBy(['sort_order' => SORT_ASC, 'id' => SORT_ASC]);
     }
 
     public function getIngredients(): ActiveQuery

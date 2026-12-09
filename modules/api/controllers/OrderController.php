@@ -152,7 +152,7 @@ final class OrderController extends ApiController
                 'unit_price',
                 'subtotal',
             ]) + [
-                'options' => \app\services\DrinkOptions::decode($item->options) ?: null,
+                'options' => \app\services\ProductOptions::snapshotSelection($item->options) ?: null,
                 'options_label' => $item->getOptionsLabel(),
             ],
             $order->items,

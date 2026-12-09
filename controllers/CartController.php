@@ -160,7 +160,12 @@ final class CartController extends Controller
             $cart->assertCheckoutToken($token);
 
             $items = [];
-            $options = $cart->options();
+            // Summary options are already checked against today's menu, so a choice the café
+            // removed since it was added falls back to the default instead of blocking checkout.
+            $options = [];
+            foreach ($cart->summary()['lines'] as $line) {
+                $options[(int) $line['product']->id] = $line['options'];
+            }
             foreach ($cart->items() as $productId => $quantity) {
                 $items[] = ['product_id' => $productId, 'quantity' => $quantity, 'options' => $options[$productId] ?? []];
             }

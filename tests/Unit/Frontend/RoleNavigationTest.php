@@ -69,7 +69,9 @@ final class RoleNavigationTest extends Unit
 
     public function testMobileHeaderActionsAlignRightAndMenusFit(): void
     {
-        $css = (string) file_get_contents(dirname(__DIR__, 3) . '/web/css/cafebara-theme.css');
+        $css = str_replace("
+", "
+", (string) file_get_contents(dirname(__DIR__, 3) . '/web/css/cafebara-theme.css'));
 
         self::assertStringContainsString("    .cafebara-admin-actions {\n        justify-content: flex-end;", $css);
         self::assertStringContainsString('.cafebara-admin-actions .nav-item>.dropdown,', $css);

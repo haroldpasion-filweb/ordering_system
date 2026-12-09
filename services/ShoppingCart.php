@@ -16,9 +16,12 @@ final class ShoppingCart
     private const SESSION_KEY = 'shopping-cart';
 
     /**
-     * @param array<string, mixed> $options Drink customization; replaces the product's earlier choice.
+     * @param array<string, mixed> $options Product customization; replaces the product's earlier choice.
+     *                                      Empty keeps what the cart already holds for this product.
+     * @param bool $strict False when repeating an earlier order: choices removed from the menu since
+     *                     then fall back to the product's defaults instead of failing.
      */
-    public function add(int $productId, int $quantity, array $options = []): void
+    public function add(int $productId, int $quantity, array $options = [], bool $strict = true): void
     {
         $quantity = $this->normalizeQuantity($quantity);
         $product = $this->assertActiveProduct($productId);
@@ -28,9 +31,11 @@ final class ShoppingCart
             ($items[$productId] ?? 0) + $quantity,
         );
         $stored = $this->options();
-        $selection = DrinkOptions::normalize($product, $options);
-        if ($selection !== []) {
-            $stored[$productId] = $selection;
+        if ($options !== [] || !isset($stored[$productId])) {
+            $selection = ProductOptions::normalize($product, $options, $strict);
+            if ($selection !== []) {
+                $stored[$productId] = $selection;
+            }
         }
         $this->storeItems($items, null, $stored);
     }
@@ -143,7 +148,7 @@ final class ShoppingCart
                 ->where(['user_id' => Yii::$app->user->id])
                 ->all();
             foreach ($rows as $row) {
-                $options[(int) $row['product_id']] = DrinkOptions::decode($row['options'] ?? null);
+                $options[(int) $row['product_id']] = ProductOptions::decode($row['options'] ?? null);
             }
         }
 
@@ -171,8 +176,9 @@ final class ShoppingCart
             if ($quantity === 0) {
                 continue;
             }
-            $options = $storedOptions[(int) $product->id] ?? [];
-            $unitPrice = $options === [] ? (float) $product->price : DrinkOptions::unitPrice($product, $options);
+            // Lenient: the menu may have changed since the customer chose; fall back to defaults.
+            $options = ProductOptions::normalize($product, $storedOptions[(int) $product->id] ?? [], false);
+            $unitPrice = ProductOptions::unitPrice($product, $options);
             $subtotal = $unitPrice * $quantity;
             $total += $subtotal;
             $count += $quantity;
@@ -182,7 +188,7 @@ final class ShoppingCart
                 'subtotal' => number_format($subtotal, 2, '.', ''),
                 'unit_price' => number_format($unitPrice, 2, '.', ''),
                 'options' => $options,
-                'options_label' => DrinkOptions::label($options),
+                'options_label' => ProductOptions::label($product, $options),
             ];
         }
 
@@ -329,7 +335,7 @@ final class ShoppingCart
                     'user_id' => Yii::$app->user->id,
                     'product_id' => $productId,
                     'quantity' => $quantity,
-                    'options' => DrinkOptions::encode($options[$productId] ?? []),
+                    'options' => ProductOptions::encode($options[$productId] ?? []),
                     'created_by' => Yii::$app->user->id,
                     'updated_by' => Yii::$app->user->id,
                     'created_at' => $now,

@@ -1,19 +1,19 @@
 <?php
 
 use app\models\Product;
-use app\services\DrinkOptions;
+use app\services\ProductOptions;
 use yii\helpers\Html;
 
 /** @var Product $product */
 
-$groups = DrinkOptions::catalog($product);
+$groups = ProductOptions::catalog($product);
 if ($groups === null) {
     return;
 }
 $formatter = Yii::$app->formatter;
 ?>
 <details class="drink-options mt-3" data-drink-options data-base-price="<?= Html::encode((string) $product->price) ?>">
-    <summary class="drink-options-toggle small fw-semibold">Customize your drink</summary>
+    <summary class="drink-options-toggle small fw-semibold">Customize</summary>
     <?php foreach ($groups as $group) : ?>
         <fieldset class="drink-options-group mt-2">
             <legend class="small text-body-secondary mb-1"><?= Html::encode($group['label']) ?></legend>

@@ -60,7 +60,7 @@ final class ReorderService
             $addable[] = [
                 'product_id' => $productId,
                 'quantity' => $after - $before,
-                'options' => DrinkOptions::decode($item->options),
+                'options' => ProductOptions::snapshotSelection($item->options),
             ];
         }
 
@@ -70,9 +70,15 @@ final class ReorderService
 
         $transaction = Yii::$app->db->beginTransaction();
         try {
-            ProductIngredientService::validateQuantities($merged);
+            $selections = $cart->options();
             foreach ($addable as $item) {
-                $cart->add($item['product_id'], $item['quantity'], $item['options']);
+                if ($item['options'] !== []) {
+                    $selections[$item['product_id']] = $item['options'];
+                }
+            }
+            ProductIngredientService::validateQuantities($merged, $selections);
+            foreach ($addable as $item) {
+                $cart->add($item['product_id'], $item['quantity'], $item['options'], false);
             }
             NotificationService::notifyUser(
                 $userId,

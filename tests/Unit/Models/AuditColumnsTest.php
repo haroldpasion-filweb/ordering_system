@@ -17,6 +17,8 @@ use app\models\OrderItem;
 use app\models\OrderStatusHistory;
 use app\models\Product;
 use app\models\ProductIngredient;
+use app\models\ProductOptionChoice;
+use app\models\ProductOptionGroup;
 use app\models\ProductReview;
 use app\models\Reward;
 use app\models\User;
@@ -39,6 +41,8 @@ final class AuditColumnsTest extends Unit
         OrderStatusHistory::class,
         Product::class,
         ProductIngredient::class,
+        ProductOptionChoice::class,
+        ProductOptionGroup::class,
         ProductReview::class,
         Reward::class,
         User::class,
