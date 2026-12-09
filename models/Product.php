@@ -217,9 +217,22 @@ class Product extends ActiveRecord
         };
     }
 
+    /**
+     * Photos are MEDIUMBLOBs (up to 3 MB), so plain queries skip image_data.
+     * The image action and the upload paths select or set it explicitly.
+     */
+    public static function find(): ActiveQuery
+    {
+        $table = static::getTableSchema();
+        $columns = array_diff(array_keys($table->columns), ['image_data']);
+
+        return parent::find()->select(array_map(static fn(string $c): string => $table->name . '.' . $c, $columns));
+    }
+
     public function getImageUrl(): ?string
     {
-        if ($this->image_data !== null && $this->image_data !== '') {
+        // image_mime is always saved with image_data, and unlike it is loaded by default.
+        if ($this->image_mime !== null && $this->image_mime !== '') {
             return Url::to(['/product/image', 'id' => $this->id, 'v' => $this->updated_at]);
         }
 

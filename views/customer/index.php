@@ -110,7 +110,7 @@ $loyalty = $loyalty ?? ['current' => 0, 'lifetimeEarned' => 0, 'lifetimeRedeemed
             <div class="d-flex flex-nowrap gap-2 card-header justify-content-between align-items-center">
                 <h2 class="mb-0 h5">Recent orders</h2>
                 <?php if (Yii::$app->user->can('order.index')) : ?>
-                    <?= Html::a('View all', Navigation::url(Navigation::ORDER_INDEX), ['class' => 'btn btn-primary btn-sm']) ?>
+                    <?= Html::a('View all', Navigation::url(Navigation::ORDER_INDEX), ['class' => 'btn btn-primary btn-sm ms-auto']) ?>
                 <?php endif; ?>
             </div>
             <?php if (($recentOrders ?? []) === []) : ?>
@@ -145,7 +145,7 @@ $loyalty = $loyalty ?? ['current' => 0, 'lifetimeEarned' => 0, 'lifetimeRedeemed
             <div class="d-flex flex-nowrap gap-2 card-header justify-content-between align-items-center">
                 <h2 class="mb-0 h5">Recent notifications</h2>
                 <?php if (Yii::$app->user->can('notification.index')) : ?>
-                    <?= Html::a('View all', Navigation::url(Navigation::NOTIFICATIONS), ['class' => 'btn btn-primary btn-sm']) ?>
+                    <?= Html::a('View all', Navigation::url(Navigation::NOTIFICATIONS), ['class' => 'btn btn-primary btn-sm ms-auto']) ?>
                 <?php endif; ?>
             </div>
             <?php if (($recentNotifications ?? []) === []) : ?>

@@ -89,5 +89,6 @@ Admin: Products > edit a product > Customer options > "Start from: Size", then l
 
 ## Changelog
 
+- 2026-12-09 (fix, local): customer edit could change an order staff just confirmed -> status check before lock -> re-check under FOR UPDATE. Test: StaffQueueCest
 - 2026-12-09 (feat): fixed category-based drink catalog was illogical (cold brew showed hot/iced, no admin control, no stock effect) -> per-product options with price and inventory effects, admin editor. Test: ProductOptionsTest
 - 2026-12-08 (feat, mobile-redesign): first version with a fixed catalog.

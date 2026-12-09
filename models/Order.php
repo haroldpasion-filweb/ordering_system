@@ -139,7 +139,12 @@ class Order extends ActiveRecord
 
     public function isEditableByCustomer(): bool
     {
-        return $this->status === self::STATUS_PENDING;
+        // Reward orders are paid with points; editing would reprice them at full price.
+        return $this->status === self::STATUS_PENDING
+            && !LoyaltyPointTransaction::find()->where([
+                'order_id' => $this->id,
+                'transaction_type' => LoyaltyPointTransaction::TYPE_REDEEM,
+            ])->exists();
     }
 
     public function nextStatus(): ?string

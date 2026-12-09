@@ -38,7 +38,7 @@ Create the database (or use Laragon's database manager):
 CREATE DATABASE ordering_system CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-Copy `.env.example` to `.env` and set the database connection. A typical Laragon configuration is:
+Copy `.env.example` to `.env`, set the database connection and a random `COOKIE_VALIDATION_KEY`. A typical Laragon configuration is:
 
 ```dotenv
 DB_DSN="mysql:host=127.0.0.1;port=3306;dbname=ordering_system"

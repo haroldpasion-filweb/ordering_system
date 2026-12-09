@@ -145,6 +145,15 @@ class OrderService
         $transaction = Yii::$app->db->beginTransaction();
 
         try {
+            // Staff may confirm the order after the check above; re-check under a row lock.
+            $lockedStatus = Yii::$app->db->createCommand(
+                'SELECT [[status]] FROM {{%orders}} WHERE [[id]] = :id FOR UPDATE',
+                [':id' => $order->id],
+            )->queryScalar();
+            if ($lockedStatus !== Order::STATUS_PENDING) {
+                throw new BadRequestHttpException('This order was already confirmed and can no longer be edited.');
+            }
+
             $previousOptions = [];
             foreach (OrderItem::find()->where(['order_id' => $order->id])->all() as $previous) {
                 $previousOptions[(int) $previous->product_id] = ProductOptions::snapshotSelection($previous->options);

@@ -14,6 +14,8 @@ entry:
   - GET /api/products/highlights
   - POST /api/orders
 files:
+  - models/LoginForm.php
+  - web/index.php
   - modules/api/Module.php
   - modules/api/controllers/ApiController.php
   - modules/api/controllers/AuthController.php
@@ -48,7 +50,7 @@ connections:
   - rest-api-customer: sub-feature: customer self-service endpoints for cart, loyalty, rewards, notifications, favorites and reviews.
 hubs:
   - hub-navigation: API pretty routes live in Module::urlRules; Navigation owns only browser-facing patterns.
-updated: 2026-12-07
+updated: 2026-12-09
 ---
 
 # REST API
@@ -128,6 +130,7 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 
 ## Changelog
 
+- 2026-12-09 (fix, local): API slow and unsafe on retry -> photo blobs in every query, no order token, login counter kept -> slim find(), checkout_token, reset. Test: ApiCest
 - 2026-12-07 (fix, local): staff could sign in to customer app -> no app role guard -> check login and sessions. Test: ApiCest::customerAppOnlyAcceptsCustomerAccounts
 - 2026-12-03 (fix, local): user image forms crashed -> hidden file field was assigned to UploadedFile -> exclude it from mass assignment but retain validation. Test: UserImageUploadTest, AdminUserRoleAssignmentTest::testAdminUpdateUploadsAndPreservesProfileImage
 - 2026-12-03 (feat, local): mobile best sellers had no product photos -> highlights omitted image metadata -> include each product `image_url`. Test: ApiCest
@@ -137,7 +140,3 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 - 2026-12-01 (fix, local): mobile photo failed -> browser image required a session -> add owner-only bearer image endpoint. Test: ApiCest::profileImageIsPrivateToTokenOwner
 - 2026-12-01 (feat, local): API had no profile image support -> register/profile payloads lacked image -> added optional multipart `imageFile`, `UserImageService`, `image_url`, and user image migration. Test: php -l AuthController/User
 - 2026-11-30 (fix, local): mobile order chips filtered only the first page -> REST ignored status -> apply `status`/`active` in `actionIndex` before pagination. Test: ApiCustomerCest
-- 2026-11-29 (feat, local): REST route table lacked bulk inbox read -> no POST /notifications/read-all -> added the action route and OPTIONS fallback. Test: ApiCustomerCest
-- 2026-11-29 (fix, local): special products could also appear featured -> flags were trusted on save -> Product::beforeSave clears is_featured when is_special. Test: ProductTest
-- 2026-11-29 (feat, local): mobile detail had no category label -> payload omitted category -> eager-load categoryRecord and add category_name. Test: ApiCest::catalogIsPublicAndPaginated
-- 2026-11-28 (fix, local): notification preflight 404'd before Cors -> POST-only URL rule -> added generic read route for OPTIONS. Test: curl OPTIONS /api/notifications/9/read

@@ -26,7 +26,7 @@ connections: []
 hubs:
   - hub-navigation: View links use NOTIFICATION_VIEW while the read form uses POST-only NOTIFICATION_READ.
   - hub-audit-columns: Notification rows carry created_by and updated_by.
-updated: 2026-12-03
+updated: 2026-12-09
 ---
 
 # Notification navigation
@@ -78,6 +78,7 @@ The functional test proves unread scoping, header dropdown hrefs and the 405 on 
 
 ## Changelog
 
+- 2026-12-09 (perf, local): staff alerts checked RBAC for every customer -> loop over all users -> only users with a non-customer role are checked. Test: NotificationCest
 - 2026-12-03 (fix, local): status notices were generic -> no item context in customer copy -> lead with product names while preserving readable order numbers in loyalty/reorder notices. Test: NotificationCest
 - 2026-11-29 (feat, local): header unread ping used danger red -> web system color is primary -> badge now uses text-bg-primary. Test: NotificationCest
 - 2026-11-27 (fix, local): stale notification fixtures failed -> old copy and fixed page size -> assertions now match current labels and settings. Test: NotificationCest

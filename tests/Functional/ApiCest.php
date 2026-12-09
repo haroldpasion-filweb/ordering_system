@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace app\tests\Functional;
 
+use app\models\ApplicationSettings;
 use app\models\Category;
 use app\models\Order;
 use app\models\OrderItem;
@@ -251,6 +252,14 @@ final class ApiCest
         $I->sendAjaxPostRequest('/index.php?r=api/order/cancel&id=' . $created['id']);
         $I->seeResponseCodeIs(200);
         $I->assertSame('cancelled', $this->json($I)['data']['status']);
+
+        // A retried checkout with the same token returns the first order instead of a duplicate.
+        $token = bin2hex(random_bytes(16));
+        $retry = ['items' => [['product_id' => $this->productId, 'quantity' => 1]], 'checkout_token' => $token];
+        $I->sendAjaxPostRequest('/index.php?r=api/order/create', $retry);
+        $first = $this->json($I)['data']['id'];
+        $I->sendAjaxPostRequest('/index.php?r=api/order/create', $retry);
+        $I->assertSame($first, $this->json($I)['data']['id']);
     }
 
     public function customersCannotReadOtherCustomersOrders(FunctionalTester $I): void
@@ -350,6 +359,22 @@ final class ApiCest
         $I->sendAjaxPostRequest('/index.php?r=api/auth/register', $payload);
         $I->seeResponseCodeIs(422);
         $I->assertNotEmpty($this->json($I)['error']['errors']['password']);
+    }
+
+    public function successfulApiLoginResetsFailedAttempts(FunctionalTester $I): void
+    {
+        $suffix = substr(bin2hex(random_bytes(4)), 0, 8);
+        $user = $this->createUser($I, 'api_reset_' . $suffix, 'reset' . $suffix, 'customer');
+        $almostLocked = (int) ApplicationSettings::current()->login_max_attempts - 1;
+        // Two rounds of near-limit typos with a good login between must never lock the account.
+        for ($round = 0; $round < 2; $round++) {
+            for ($i = 0; $i < $almostLocked; $i++) {
+                $I->sendAjaxPostRequest('/index.php?r=api/auth/login', ['username' => $user->username, 'password' => 'wrong']);
+                $I->seeResponseCodeIs(401);
+            }
+            $I->sendAjaxPostRequest('/index.php?r=api/auth/login', ['username' => $user->username, 'password' => $this->password]);
+            $I->seeResponseCodeIs(200);
+        }
     }
 
     private function createUser(FunctionalTester $I, string $username, string $emailPart, ?string $role): User

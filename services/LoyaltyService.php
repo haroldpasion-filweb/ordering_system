@@ -268,6 +268,36 @@ final class LoyaltyService
         return random_int(self::BONUS_MIN, self::BONUS_MAX);
     }
 
+    /**
+     * A cancelled reward order gives its points back as an ADJUST row on the same order.
+     * The unique (user, order, type) key makes a second refund impossible.
+     */
+    public static function refundForCancelledOrder(Order $order): void
+    {
+        $userId = (int) $order->user_id;
+        self::lockUser($userId);
+        $rows = LoyaltyPointTransaction::find()
+            ->select(['points'])
+            ->where(['user_id' => $userId, 'order_id' => $order->id])
+            ->indexBy('transaction_type')
+            ->column();
+        $spent = (int) ($rows[LoyaltyPointTransaction::TYPE_REDEEM] ?? 0);
+        if ($spent >= 0 || isset($rows[LoyaltyPointTransaction::TYPE_ADJUST])) {
+            return;
+        }
+
+        $refund = new LoyaltyPointTransaction([
+            'user_id' => $userId,
+            'order_id' => (int) $order->id,
+            'points' => -$spent,
+            'transaction_type' => LoyaltyPointTransaction::TYPE_ADJUST,
+            'remarks' => 'Refunded: order ' . $order->order_number . ' was cancelled',
+        ]);
+        if (!$refund->save()) {
+            throw new \RuntimeException('Reward refund could not be recorded: ' . json_encode($refund->errors));
+        }
+    }
+
     private static function lockUser(int $userId): void
     {
         $found = Yii::$app->db->createCommand(

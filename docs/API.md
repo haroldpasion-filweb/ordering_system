@@ -97,7 +97,7 @@ default page size comes from the admin settings page size.
 | GET | `/api/products/highlights` | public | Specials, featured products and top five best sellers with nullable `image_url` on each best-seller row. |
 | GET | `/api/products/{id}` | public | One active product. |
 | GET | `/api/categories` | public | Paginated active categories. |
-| POST | `/api/orders` | bearer, `cart.checkout` | Place an order from explicit items. |
+| POST | `/api/orders` | bearer, `cart.checkout` | Place an order from explicit items. Optional `checkout_token` (16-64 chars, one per checkout): a repeat returns the first order. |
 | GET | `/api/orders?page={n}&status={status}` | bearer, `order.view` | Paginated orders, newest first; optional order status or `active` group filter. |
 | GET | `/api/orders/{id}` | bearer, `order.view` | One order with items. |
 | POST | `/api/orders/{id}/cancel` | bearer, `order.cancel` | Cancel a cancellable order. |

@@ -10,11 +10,14 @@ use yii\base\Model;
 final class OrderCreateForm extends Model
 {
     public array $items = [];
+    /** Optional per-checkout key (e.g. a UUID); a repeat with the same key returns the first order. */
+    public ?string $checkout_token = null;
 
     public function rules(): array
     {
         return [
             ['items', 'required'],
+            ['checkout_token', 'string', 'min' => 16, 'max' => 64],
             ['items', 'validateItems'],
         ];
     }

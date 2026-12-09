@@ -7,6 +7,7 @@ namespace app\services;
 use app\models\Notification;
 use app\models\User;
 use Yii;
+use yii\db\Query;
 
 final class NotificationService
 {
@@ -142,7 +143,10 @@ final class NotificationService
     {
         $auth = Yii::$app->authManager;
         $ids = [];
-        foreach (User::find()->select('id')->where(['status' => User::STATUS_ACTIVE])->column() as $id) {
+        $candidates = $managersOnly || $adminsOnly
+            ? self::staffCandidateIds()
+            : User::find()->select('id')->where(['status' => User::STATUS_ACTIVE])->column();
+        foreach ($candidates as $id) {
             if (!$auth->checkAccess($id, 'notification.index')) {
                 continue;
             }
@@ -158,5 +162,23 @@ final class NotificationService
         }
 
         return $ids;
+    }
+
+    /**
+     * Active users holding any RBAC item besides the plain customer role. Only they can be staff
+     * or admin, so permission checks run on a handful of users instead of every customer.
+     *
+     * @return list<int|string>
+     */
+    public static function staffCandidateIds(): array
+    {
+        return (new Query())
+            ->select('a.user_id')
+            ->distinct()
+            ->from(['a' => Yii::$app->authManager->assignmentTable])
+            ->innerJoin(['u' => User::tableName()], 'u.id = a.user_id')
+            ->where(['u.status' => User::STATUS_ACTIVE])
+            ->andWhere(['<>', 'a.item_name', 'customer'])
+            ->column();
     }
 }

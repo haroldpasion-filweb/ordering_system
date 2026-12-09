@@ -133,6 +133,7 @@ favorites and reviews through JSON endpoints. Profile updates accept optional mu
 `tests/Functional/ApiCustomerCest.php` creates users, products, inventory, rewards and notifications, then exercises each endpoint group, ownership and validation, including guest review reads, bulk read ownership, profile update, token revocation and deactivation. Run with `vendor/bin/codecept run Functional ApiCustomerCest --no-colors`.
 
 ## Changelog
+- 2026-12-09 (fix, local): favorite toggle always went to Favorites -> full-URL referrer failed "/" check -> parse referrer, same host only. Test: FavoriteStaffAccessCest
 - 2026-12-09 (fix, local): app notifications had blank headings -> toArray() dropped label/categoryLabel/targetUrl getters -> Notification::fields() lists them. Test: ApiCustomerCest::notificationsAreOwnerScopedAndCanBeReadOrDeleted
 - 2026-12-07 (fix, local): customer app accepted staff tokens -> no role guard -> check account on protected requests. Test: ApiCest::customerAppOnlyAcceptsCustomerAccounts
 - 2026-12-04 (feat, local): pushes had no retry or test seam -> single attempt, untestable -> bounded retry (3 attempts, 429/5xx/network) and injectable transport; rewards payload gains expires_at. Test: PushNotificationCest

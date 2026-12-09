@@ -9,8 +9,10 @@ use app\models\Order;
 use app\models\Product;
 use app\models\User;
 use app\services\OrderService;
+use app\services\OrderStatusService;
 use app\tests\Support\FunctionalTester;
 use Yii;
+use yii\web\BadRequestHttpException;
 use yii\rbac\DbManager;
 
 final class StaffQueueCest
@@ -67,5 +69,38 @@ final class StaffQueueCest
             $I->seeInCurrentUrl('r=order%2Fview');
         }
         $I->assertSame(Order::STATUS_READY_FOR_PICKUP, (string) Order::findOne($order->id)->status);
+    }
+
+    public function customerEditLosesToStaffConfirmMadeAfterPageLoad(FunctionalTester $I): void
+    {
+        $suffix = bin2hex(random_bytes(4));
+        $customer = new User([
+            'username' => 'race_' . $suffix,
+            'email' => 'race_' . $suffix . '@example.test',
+            'full_name' => 'Race customer',
+            'status' => User::STATUS_ACTIVE,
+        ]);
+        $customer->setPassword('TestPassword123!');
+        $customer->generateAuthKey();
+        $I->assertTrue($customer->save(), json_encode($customer->getErrors()));
+        $category = new Category(['name' => 'Race ' . $suffix, 'status' => Category::STATUS_ACTIVE]);
+        $I->assertTrue($category->save(), json_encode($category->getErrors()));
+        $product = new Product([
+            'name' => 'Race latte ' . $suffix,
+            'category_id' => $category->id,
+            'price' => '25.00',
+            'status' => Product::STATUS_ACTIVE,
+        ]);
+        $I->assertTrue($product->save(), json_encode($product->getErrors()));
+        $items = [['product_id' => $product->id, 'quantity' => 1]];
+        $stale = (new OrderService())->create((int) $customer->id, $items);
+
+        // Staff confirm while the customer's edit form still holds the pending copy.
+        (new OrderStatusService())->process(Order::findOne($stale->id), (int) $customer->id);
+        $I->expectThrowable(
+            BadRequestHttpException::class,
+            static fn() => (new OrderService())->update($stale, [['product_id' => $product->id, 'quantity' => 5]]),
+        );
+        $I->assertSame(1, (int) Order::findOne($stale->id)->getItems()->sum('quantity'));
     }
 }
