@@ -46,7 +46,7 @@ final class OrderCreateForm extends Model
     }
 
     /**
-     * @return list<array{product_id: int, quantity: int}>
+     * @return list<array{product_id: int, quantity: int, options?: array<string, mixed>}>
      */
     public function orderItems(): array
     {
@@ -55,6 +55,7 @@ final class OrderCreateForm extends Model
             $items[] = [
                 'product_id' => (int) $item['product_id'],
                 'quantity' => (int) $item['quantity'],
+                'options' => is_array($item['options'] ?? null) ? $item['options'] : [],
             ];
         }
 

@@ -122,6 +122,7 @@ $specialProducts = $product->is_special ? [$product] : [];
                 'data-quantity-source' => '#qty-' . $product->id,
             ]) ?>
             <?= Html::hiddenInput('quantity', '1') ?>
+            <?= $this->render('_drink_options', ['product' => $product]) ?>
             <?= Html::submitButton('Add to cart', ['class' => 'btn btn-primary w-100']) ?>
             <?= Html::endForm() ?>
         <?php endif; ?>

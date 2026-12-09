@@ -57,7 +57,11 @@ final class ReorderService
             }
 
             $merged[$productId] = $after;
-            $addable[] = ['product_id' => $productId, 'quantity' => $after - $before];
+            $addable[] = [
+                'product_id' => $productId,
+                'quantity' => $after - $before,
+                'options' => DrinkOptions::decode($item->options),
+            ];
         }
 
         if ($addable === []) {
@@ -68,7 +72,7 @@ final class ReorderService
         try {
             ProductIngredientService::validateQuantities($merged);
             foreach ($addable as $item) {
-                $cart->add($item['product_id'], $item['quantity']);
+                $cart->add($item['product_id'], $item['quantity'], $item['options']);
             }
             NotificationService::notifyUser(
                 $userId,

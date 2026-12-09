@@ -32,7 +32,12 @@ $this->title = 'Checkout';
                             <tbody>
                                 <?php foreach ($summary['lines'] as $line): ?>
                                     <tr>
-                                        <td><?= Html::encode($line['product']->name) ?></td>
+                                        <td>
+                                            <?= Html::encode($line['product']->name) ?>
+                                            <?php if (($line['options_label'] ?? '') !== '') : ?>
+                                                <br><small class="text-body-secondary"><?= Html::encode($line['options_label']) ?></small>
+                                            <?php endif; ?>
+                                        </td>
                                         <td><?= Html::encode((string) $line['quantity']) ?></td>
                                         <td><?= Yii::$app->formatter->asCurrency($line['product']->price) ?></td>
                                         <td class="text-end"><?= Yii::$app->formatter->asCurrency($line['subtotal']) ?></td>

@@ -17,6 +17,7 @@ use yii\db\ActiveQuery;
  * @property int $product_id
  * @property string $product_name
  * @property int $quantity
+ * @property string|null $options JSON drink customization chosen by the customer
  * @property float $unit_price
  * @property float $subtotal
  * @property User|null $createdBy
@@ -48,6 +49,7 @@ class OrderItem extends ActiveRecord
             [['quantity'], 'integer', 'min' => 1],
             [['quantity'], 'integer', 'max' => 99],
             [['product_name'], 'string', 'max' => 150],
+            [['options'], 'string'],
             [['unit_price', 'subtotal'], 'number', 'min' => 0],
         ];
     }
@@ -70,5 +72,13 @@ class OrderItem extends ActiveRecord
     public function getUpdatedBy(): ActiveQuery
     {
         return $this->hasOne(User::class, ['id' => 'updated_by']);
+    }
+
+    /**
+     * Customization as short text for tickets and receipts; empty when none was chosen.
+     */
+    public function getOptionsLabel(): string
+    {
+        return \app\services\DrinkOptions::label(\app\services\DrinkOptions::decode($this->options));
     }
 }
