@@ -56,6 +56,7 @@ final class NotificationCest
         $I->amOnRoute('notification/index');
         $I->see('Your order for Notification product has been confirmed.');
         $I->dontSee($orders[1]->order_number);
+        $I->seeElement('.cafebara-inbox-row.is-order.is-unread .cafebara-inbox-pill');
         $I->seeElement('[data-notification-link][aria-label="Notifications, 1 unread"][data-bs-toggle="dropdown"]');
         $I->seeElement('.cafebara-notification-menu');
         $I->see('Your order for Notification product has been confirmed.', '[data-notification-item]');

@@ -78,6 +78,7 @@ The functional test proves unread scoping, header dropdown hrefs and the 405 on 
 
 ## Changelog
 
+- 2026-12-09 (feat, local): inbox looked generic -> plain list rows -> tinted category icon, relative time, unread stripe and pill. Test: NotificationCest
 - 2026-12-09 (perf, local): staff alerts checked RBAC for every customer -> loop over all users -> only users with a non-customer role are checked. Test: NotificationCest
 - 2026-12-03 (fix, local): status notices were generic -> no item context in customer copy -> lead with product names while preserving readable order numbers in loyalty/reorder notices. Test: NotificationCest
 - 2026-11-29 (feat, local): header unread ping used danger red -> web system color is primary -> badge now uses text-bg-primary. Test: NotificationCest

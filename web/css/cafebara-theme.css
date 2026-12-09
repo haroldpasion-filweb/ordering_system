@@ -3294,3 +3294,82 @@ a.ops-pill:focus-visible { outline: 3px solid var(--bs-primary); outline-offset:
     .app-content table.detail-view th { width: 8rem; }
     .admin-panel:has(#role-matrix-form) > .card-header { position: static; }
 }
+
+/* Notification inbox: tinted icon per category, unread stripe and pill. */
+.cafebara-inbox-row {
+    --tone-rgb: var(--bs-secondary-rgb);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: .75rem 1rem;
+    padding: 1rem 1.25rem;
+    border-left: 4px solid rgba(var(--tone-rgb), .25);
+}
+
+.cafebara-inbox-row.is-order { --tone-rgb: var(--bs-primary-rgb); }
+.cafebara-inbox-row.is-inventory { --tone-rgb: var(--bs-warning-rgb); }
+.cafebara-inbox-row.is-report { --tone-rgb: var(--bs-success-rgb); }
+.cafebara-inbox-row.is-loyalty { --tone-rgb: var(--bs-info-rgb); }
+
+.cafebara-inbox-row.is-unread {
+    border-left-color: rgb(var(--tone-rgb));
+    background: rgba(var(--tone-rgb), .06);
+}
+
+.cafebara-inbox-icon {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: .85rem;
+    background: rgba(var(--tone-rgb), .15);
+    color: rgb(var(--tone-rgb));
+    font-size: 1.25rem;
+}
+
+.cafebara-inbox-body {
+    flex: 1 1 16rem;
+    min-width: 0;
+}
+
+.cafebara-inbox-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .6rem;
+    margin-bottom: .25rem;
+    color: var(--bs-secondary-color);
+    font-size: .8rem;
+}
+
+.cafebara-inbox-category {
+    color: var(--bs-body-color);
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.cafebara-inbox-pill {
+    padding: .05rem .55rem;
+    border: 1px solid rgba(var(--tone-rgb), .6);
+    border-radius: 999px;
+    background: rgba(var(--tone-rgb), .18);
+    color: var(--bs-body-color);
+    font-weight: 700;
+}
+
+.cafebara-inbox-message {
+    overflow-wrap: anywhere;
+}
+
+.cafebara-inbox-row.is-unread .cafebara-inbox-message {
+    font-weight: 600;
+}
+
+.cafebara-inbox-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-self: center;
+    gap: .5rem;
+}
