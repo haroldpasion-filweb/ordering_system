@@ -14,12 +14,16 @@ $env = static function (string $name): string {
     return $value;
 };
 
+// Hosted MySQL (e.g. Aiven) requires TLS: point DB_SSL_CA at the provider's CA certificate.
+$sslCa = trim((string) ($_ENV['DB_SSL_CA'] ?? $_SERVER['DB_SSL_CA'] ?? ''));
+
 return [
     'class' => \yii\db\Connection::class,
     'dsn' => $env('DB_DSN'),
     'username' => $env('DB_USERNAME'),
     'password' => $env('DB_PASSWORD'),
     'charset' => 'utf8mb4',
+    'attributes' => $sslCa === '' ? [] : [PDO::MYSQL_ATTR_SSL_CA => $sslCa],
 
     // Schema cache options (for production environment)
     //'enableSchemaCache' => true,
