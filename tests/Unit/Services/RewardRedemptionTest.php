@@ -42,7 +42,7 @@ final class RewardRedemptionTest extends Unit
         $service = (string) file_get_contents(dirname(__DIR__, 3) . '/services/OrderService.php');
 
         self::assertStringContainsString('?float $unitPriceOverride = null', $service);
-        self::assertStringContainsString('$unitPriceOverride ?? (float) $product->price', $service);
+        self::assertStringContainsString('$unitPriceOverride ?? ProductOptions::unitPrice($product, $options)', $service);
     }
 
     public function testRewardFormOffersMenuProducts(): void

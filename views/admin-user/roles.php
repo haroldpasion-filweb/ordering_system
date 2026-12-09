@@ -7,6 +7,7 @@ use app\services\RbacPermissionPolicy;
 use app\widgets\AdminActiveForm;
 use app\widgets\ToolTip;
 use yii\helpers\Html;
+use yii\db\Query;
 
 /** @var yii\web\View $this */
 /** @var RoleForm $roleForm */
@@ -245,7 +246,7 @@ foreach ($roleList as $role) {
         : User::find()->select('username')->where(['id' => $userIds])->column();
     $roleUserCounts[$role->name] = count($roleUsers[$role->name]);
 
-    $audit = (new \yii\db\Query())
+    $audit = (new Query())
         ->select(['created_by', 'updated_by'])
         ->from('{{%auth_item}}')
         ->where(['name' => $role->name])
@@ -443,7 +444,7 @@ $auditName = static fn(?int $id): string => $id === null ? '—' : ($auditNames[
                             <div class="col-12 col-lg-6 col-xxl-4" data-permission-group>
                                 <div class="p-2 border rounded-2 h-100">
                                     <div class="d-flex mb-2 justify-content-between align-items-center">
-                                        <span class="text-uppercase fw-semibold text-body-secondary small">
+                                        <span class="fw-bold small">
                                             <?= Html::encode($permissionModuleLabels[$module] ?? ucfirst($module)) ?>
                                         </span>
                                         <label class="mb-0 text-body-secondary small">

@@ -35,11 +35,20 @@ $config = [
             'class' => \yii\rbac\DbManager::class,
         ],
         'request' => [
-            // !!! insert a secret key in the following (if it is empty) - this is required by cookie validation
-            'cookieValidationKey' => '86b95d8059e7f70c9acdc17c14c54162a414d241c9d2d0e737091f590d7dc61f',
+            // Signs cookies; set COOKIE_VALIDATION_KEY in .env. Yii refuses to start if it is empty.
+            'cookieValidationKey' => (string) ($_ENV['COOKIE_VALIDATION_KEY'] ?? $_SERVER['COOKIE_VALIDATION_KEY'] ?? ''),
             'parsers' => [
                 'application/json' => \yii\web\JsonParser::class,
             ],
+            // Behind a TLS proxy (Render) trust only the scheme header, so links and cookies use https.
+            // X-Forwarded-For stays untrusted: clients could fake it to dodge the login throttle.
+            'trustedHosts' => ($_ENV['TRUST_PROXY'] ?? '') === '1'
+                ? ['0.0.0.0/0' => ['X-Forwarded-Proto'], '::/0' => ['X-Forwarded-Proto']]
+                : [],
+        ],
+        // Sessions in the database survive restarts on hosts with a throwaway disk.
+        'session' => [
+            'class' => \yii\web\DbSession::class,
         ],
         'cache' => [
             'class' => \yii\caching\FileCache::class,

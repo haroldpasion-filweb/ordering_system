@@ -48,6 +48,16 @@ final class RoleNavigationTest extends Unit
         self::assertStringContainsString('sidebar-nav-badge', $sidebar);
     }
 
+    public function testPublicAndAuthenticatedHeadersCanRefreshCurrentPage(): void
+    {
+        $base = dirname(__DIR__, 3) . '/views/layouts/';
+        foreach (['_header.php', '_public_header.php'] as $file) {
+            $header = (string) file_get_contents($base . $file);
+            self::assertStringContainsString('Url::current()', $header);
+            self::assertStringContainsString('Refresh this page', $header);
+        }
+    }
+
     public function testMobileSidebarToggleSitsBesideTheBrandNotTheThreeDotMenu(): void
     {
         $header = (string) file_get_contents(dirname(__DIR__, 3) . '/views/layouts/_header.php');
@@ -59,7 +69,9 @@ final class RoleNavigationTest extends Unit
 
     public function testMobileHeaderActionsAlignRightAndMenusFit(): void
     {
-        $css = (string) file_get_contents(dirname(__DIR__, 3) . '/web/css/cafebara-theme.css');
+        $css = str_replace("
+", "
+", (string) file_get_contents(dirname(__DIR__, 3) . '/web/css/cafebara-theme.css'));
 
         self::assertStringContainsString("    .cafebara-admin-actions {\n        justify-content: flex-end;", $css);
         self::assertStringContainsString('.cafebara-admin-actions .nav-item>.dropdown,', $css);

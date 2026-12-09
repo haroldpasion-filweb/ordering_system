@@ -82,7 +82,11 @@ final class OrderController extends ApiController
             $this->fail(422, 'validation_failed', 'Please correct the errors below.', $form->getErrors());
         }
 
-        $order = (new OrderService())->create((int) Yii::$app->user->id, $form->orderItems());
+        $order = (new OrderService())->create(
+            (int) Yii::$app->user->id,
+            $form->orderItems(),
+            $form->checkout_token === '' ? null : $form->checkout_token,
+        );
 
         return $this->ok($this->serializeOrder($order), [], 201);
     }
@@ -151,7 +155,10 @@ final class OrderController extends ApiController
                 'quantity',
                 'unit_price',
                 'subtotal',
-            ]),
+            ]) + [
+                'options' => \app\services\ProductOptions::snapshotSelection($item->options) ?: null,
+                'options_label' => $item->getOptionsLabel(),
+            ],
             $order->items,
         );
 

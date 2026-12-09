@@ -127,6 +127,6 @@ JS, View::POS_READY);
         <li>
             <hr class="dropdown-divider">
         </li>
-        <li><?= Html::a('View all notifications', Navigation::url(Navigation::NOTIFICATIONS), ['class' => 'dropdown-item cafebara-notification-item']) ?></li>
+        <li><?= Html::a('View all notifications', Navigation::url(Navigation::NOTIFICATIONS), ['class' => 'dropdown-item cafebara-notification-item d-flex justify-content-center text-center']) ?></li>
     </ul>
 </div>

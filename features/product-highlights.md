@@ -4,21 +4,25 @@ title: Product highlights
 kind: feature
 domain: catalog
 status: active
-summary: Shared specials and featured-drinks sections for home and the three role dashboards.
+summary: Home and menus share specials, featured drinks, search and compact product cards.
 aliases: []
 entry:
   - GET /
   - GET /customer/dashboard
   - GET /staff/dashboard
   - GET /admin/dashboard
+  - GET /menu
 files:
   - controllers/SiteController.php
   - controllers/CustomerController.php
   - controllers/StaffController.php
   - controllers/AdminController.php
   - views/shared/_product_highlights.php
+  - views/shared/_product_card.php
   - views/product/_form.php
   - views/site/index.php
+  - views/site/menu.php
+  - web/css/cafebara-theme.css
   - views/customer/index.php
   - views/staff/index.php
   - views/admin/index.php
@@ -30,18 +34,19 @@ tests:
   - tests/Functional/BatchCartCest.php
 data: [products.is_special, products.is_featured]
 config: [Navigation::MENU]
-connections: []
+connections:
+  - order-status-ui: the customer dashboard's recent-order list renders the shared order status badge.
 hubs:
   - hub-theme: Highlight headings, cards and batch form use color-mode tokens.
   - hub-navigation: Browse links use Navigation::url.
-updated: 2026-11-29
+updated: 2026-12-07
 ---
 
 # Product highlights
 
 ## Summary
 
-One shared partial renders Today’s specials and Featured drinks & bites from active products. Home and the three role dashboards use it; the public menu and product catalog stay as plain all-product listings.
+Home and customer menu share Cafébara discovery: specials, search, categories and compact product cards. Role dashboards reuse the highlights partial; the full menu stays a browsable catalog.
 
 ## Example use
 
@@ -55,14 +60,15 @@ http://localhost:8080/customer/dashboard
 
 | Entry | Handler (Symbol) | Kind / access | Note |
 |---|---|---|---|
-| GET / | `SiteController::actionIndex` | screen, guest | Home highlights. |
+| GET / | `SiteController::actionIndex` | screen, guest | Home search, category shortcuts and highlights. |
+| GET /menu | `SiteController::actionMenu` | screen, guest/customer | Full searchable, category-filtered product catalog. |
 | GET /customer/dashboard | `CustomerController::actionIndex` | screen, customer.access | Customer ordering shortcuts. |
 | GET /staff/dashboard | `StaffController::actionIndex` | screen, staff.access | Staff view of promoted items. |
 | GET /admin/dashboard | `AdminController::actionIndex` | screen, admin.access | Admin view of promoted items. |
 
 ## Chain
 
-- entry: controllers load active special and featured products with relations; the product editor keeps the two flags exclusive.
+- entry: SiteController loads active highlights and menu categories; menu search uses ProductSearch; the product editor keeps highlight flags exclusive.
 - logic: the shared partial computes special IDs and assigns one batch form input per product.
 - data: `products.is_special` and `products.is_featured` flag the two lists; `Product::beforeSave` clears `is_featured` for specials.
 - presentation: `views/shared/_product_highlights.php` renders cards with `views/shared/_product_card.php`.
@@ -76,7 +82,8 @@ http://localhost:8080/customer/dashboard
 4. The partial renders one shared batch form when `cart.add` is allowed.
 5. The partial renders Today’s specials cards first.
 6. Featured cards reuse any special card’s batch input rather than adding a duplicate.
-7. A browse link sends the visitor to the public menu.
+7. Home search and category shortcuts send query parameters to the existing public menu route.
+8. The menu renders a two-column compact card grid on phones, with one column on narrow screens.
 
 ## Gotchas
 
@@ -88,10 +95,11 @@ http://localhost:8080/customer/dashboard
 
 ## Tests
 
-The focused command checks the shared partial, the four showcasing views and the absence of the partial on menu/catalog. The editor test covers flag exclusivity and checkbox color; the customer dashboard test covers the permission guard; the batch-cart test covers a product that is both special and featured.
+`ProductHighlightsTest` checks shared sections, the customer home search/category links, compact menu columns and existing dashboard permission guards. Editor tests cover exclusive flags; batch-cart tests cover dual-highlight products.
 
 ## Changelog
 
+- 2026-12-07 (feat, local): customers had no home discovery and phone menu was one column -> query/category controls and compact grid were absent -> add home shortcuts and responsive product cards. Test: ProductHighlightsTest
 - 2026-11-29 (fix, local): seeded specials still carried the featured flag -> only the editor enforced exclusivity -> Product::beforeSave clears featured on every save. Test: ProductTest
 - 2026-11-28 (refactor, local): signup writes sat in SiteController -> API needed the same rules -> moved creation/RBAC to RegistrationService. Test: ApiCest::registerCreatesCustomerAndReturnsToken
 - 2026-11-27 (fix, local): both flags could be checked and checkboxes turned green -> no exclusion and is-valid won -> editor disables the other and keeps brown. Test: ProductEditorFlagsTest

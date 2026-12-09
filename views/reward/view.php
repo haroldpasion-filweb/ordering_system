@@ -44,6 +44,7 @@ $this->params['breadcrumbs'][] = $this->title;
                     'attribute' => 'status',
                     'value' => $model->getStatusLabel(),
                 ],
+                'expires_at:datetime',
                 'created_at:datetime',
                 'updated_at:datetime',
             ],

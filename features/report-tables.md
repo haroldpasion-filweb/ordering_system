@@ -14,9 +14,14 @@ entry:
   - screen /reports/loyalty
 files:
   - views/report/_table.php
+  - views/report/orders.php
+  - services/ReportFormat.php
+  - models/Order.php
+  - views/shared/_order_status_badge.php
+  - views/shared/_order_status_chart.php
+  - controllers/ReportController.php
   - views/report/sales.php
   - views/report/product.php
-  - views/report/orders.php
   - views/report/inventory.php
   - views/report/loyalty.php
 tests:
@@ -24,9 +29,10 @@ tests:
 data: []
 config: [ApplicationSettings::pagination]
 connections:
+  - order-status-ui: order rows and chart slices use the shared labels and semantic colors.
   - report-filters: rows come from ReportController::build and filters stay in the query string while paging.
 hubs: []
-updated: 2026-11-27
+updated: 2026-12-07
 ---
 
 # Report tables
@@ -80,4 +86,5 @@ The focused test checks the shared provider, pager and every view's page paramet
 
 ## Changelog
 
+- 2026-12-07 (feat, local): order reports used plain status text and a separate chart palette -> no shared status presentation -> render semantic badges and reuse status colors. Test: ReportTablePaginationTest
 - 2026-11-27 (fix, local): report tables ignored Settings page size -> shared partial rendered every row -> added `ArrayDataProvider` and per-table pagers. Test: ReportTablePaginationTest

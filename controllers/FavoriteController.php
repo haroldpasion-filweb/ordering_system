@@ -92,12 +92,18 @@ final class FavoriteController extends Controller
 
     private function returnUrl(): array|string
     {
-        $referrer = $this->request->referrer;
+        // Browsers send the referrer as a full URL; go back only to a page on this host.
+        $parts = parse_url((string) $this->request->referrer);
+        $path = is_array($parts) ? (string) ($parts['path'] ?? '') : '';
+        if (
+            ($parts['host'] ?? null) === $this->request->hostName
+            && str_starts_with($path, '/')
+            && !str_starts_with($path, '//')
+            && !str_starts_with($path, '/\\')
+        ) {
+            return $path . (isset($parts['query']) ? '?' . $parts['query'] : '');
+        }
 
-        return is_string($referrer)
-            && str_starts_with($referrer, '/')
-            && !str_starts_with($referrer, '//')
-            ? $referrer
-            : Navigation::url(Navigation::FAVORITE_INDEX);
+        return Navigation::url(Navigation::FAVORITE_INDEX);
     }
 }

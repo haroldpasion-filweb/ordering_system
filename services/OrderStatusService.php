@@ -7,7 +7,6 @@ namespace app\services;
 use app\models\Notification;
 use app\models\Order;
 use app\models\OrderStatusHistory;
-use app\models\User;
 use Yii;
 use yii\web\BadRequestHttpException;
 
@@ -111,6 +110,9 @@ final class OrderStatusService
             if (!$isProcessing && $changedBy === (int) $fresh->user_id) {
                 $this->notifyOrderManagers($fresh, $changedBy);
             }
+            if ($toStatus === Order::STATUS_CANCELLED) {
+                LoyaltyService::refundForCancelledOrder($fresh);
+            }
             if ($toStatus === Order::STATUS_COMPLETED) {
                 ProductIngredientService::deduct($fresh);
                 LoyaltyService::earnForCompletedOrder($fresh);
@@ -130,7 +132,7 @@ final class OrderStatusService
     public function notifyOrderManagers(Order $order, int $actorId): void
     {
         $auth = Yii::$app->authManager;
-        $userIds = User::find()->select('id')->where(['status' => User::STATUS_ACTIVE])->column();
+        $userIds = NotificationService::staffCandidateIds();
         $rows = [];
         $createdAt = time();
         $message = (string) $order->status === Order::STATUS_PENDING
@@ -166,15 +168,27 @@ final class OrderStatusService
 
     private function customerStatusMessage(Order $order): string
     {
-        $orderNumber = (string) $order->order_number;
+        $names = [];
+        foreach ($order->items as $item) {
+            $name = trim((string) $item->product_name);
+            if ($name !== '' && !in_array($name, $names, true)) {
+                $names[] = $name;
+            }
+        }
+        $subject = $names === [] ? 'Your order' : 'Your order for ' . $names[0];
+        if (count($names) > 1) {
+            $remaining = count($names) - 1;
+            $subject .= ' and ' . $remaining . ' more item' . ($remaining > 1 ? 's' : '');
+        }
+
         return match ((string) $order->status) {
-            Order::STATUS_READY_FOR_PICKUP => 'Your order ' . $orderNumber . ' is ready for pickup.',
-            Order::STATUS_PENDING => 'Your order ' . $orderNumber . ' is pending.',
-            Order::STATUS_CONFIRMED => 'Your order ' . $orderNumber . ' has been confirmed.',
-            Order::STATUS_PROCESSING => 'Your order ' . $orderNumber . ' is being prepared.',
-            Order::STATUS_COMPLETED => 'Your order ' . $orderNumber . ' has been completed.',
-            Order::STATUS_CANCELLED => 'Your order ' . $orderNumber . ' has been cancelled.',
-            default => 'Your order ' . $orderNumber . ' status was updated.',
+            Order::STATUS_READY_FOR_PICKUP => $subject . ' is ready for pickup.',
+            Order::STATUS_PENDING => $subject . ' is pending.',
+            Order::STATUS_CONFIRMED => $subject . ' has been confirmed.',
+            Order::STATUS_PROCESSING => $subject . ' is being prepared.',
+            Order::STATUS_COMPLETED => $subject . ' has been completed.',
+            Order::STATUS_CANCELLED => $subject . ' has been cancelled.',
+            default => $subject . ' status was updated.',
         };
     }
 

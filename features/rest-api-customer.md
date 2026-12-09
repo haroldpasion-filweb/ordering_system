@@ -34,7 +34,9 @@ files:
   - services/UserImageService.php
 tests:
   - tests/Functional/ApiCustomerCest.php
-data: [api_tokens, shopping-cart, loyalty_point_transactions, notifications, favorites, product_reviews, users.image_data]
+  - tests/Functional/PushNotificationCest.php
+  - tests/Unit/Models/UserImageUploadTest.php
+data: [device_token, api_tokens, shopping-cart, loyalty_point_transactions, notifications, favorites, product_reviews, users.image_data]
 config: [ApplicationSettings::pagination]
 connections:
   - rest-api: parent: bearer auth, JSON envelope and shared /api routing.
@@ -42,7 +44,7 @@ connections:
   - notification-navigation: notification list and single-row actions reuse Notification::visibleTo.
   - cart-quantity: cart writes reuse ShoppingCart add, update, remove and clear.
 hubs: []
-updated: 2026-12-02
+updated: 2026-12-09
 ---
 
 # Customer Self-Service REST API
@@ -99,7 +101,7 @@ favorites and reviews through JSON endpoints. Profile updates accept optional mu
 ## Flow
 
 1. `ApiController::init` installs the stateless bearer user and `HttpBearerAuth` resolves the token.
-2. `AccessControl` checks the endpoint's RBAC permission against the token identity; account settings require only `@`.
+2. `AccessControl` checks endpoint RBAC; customer-app requests also require a customer account, including account settings.
 3. Profile, password and deactivation actions reuse the website's form rules; profile applies optional `UserImageService` image and saves to the token owner.
 4. Password change and deactivation call `ApiToken::revokeAllForUser`; logout still revokes one token.
 5. Cart actions call `ShoppingCart::add`, `update`, `remove` or `clear`, then return `summary()` with product image URLs.
@@ -112,6 +114,9 @@ favorites and reviews through JSON endpoints. Profile updates accept optional mu
 
 ## Gotchas
 
+- Push is a no-op until `.env` `FCM_SERVICE_ACCOUNT_FILE` points to a Firebase service-account JSON; the app also needs `android/app/google-services.json`. Run the `device_token` migration first. Web-request sends are capped (50 users/100 tokens, 1 attempt) and deferred to after response; CLI/worker sends keep retries.
+- `POST /api/activity` accepts only allow-listed screen names plus a numeric id, is limited to 60 reports a minute per user, and is excluded from the generic request log.
+- `POST /api/devices` and `POST /api/devices/unregister` require `notification.index` and are throttled per user (10/min).
 - The web checkout token is not accepted here; checkout remains `POST /api/orders`.
 - Staff/admin notification tokens can view all rows, but read-all only touches `user_id` rows like the web action; single-row actions still use `visibleTo`.
 - Staff lose favorite permissions; `favorite.*` failures return 403 as they do in the web UI.
@@ -120,7 +125,7 @@ favorites and reviews through JSON endpoints. Profile updates accept optional mu
 - Guests read reviews without `eligible_orders`; `customer_name` and `order_number` are display labels from joined relations.
 - Quantity 0 in `PATCH /api/cart/items/{id}` deletes the line; invalid quantities return 422.
 - Password change and deactivation revoke every bearer token; clients must sign in again.
-- Profile image upload is optional multipart `imageFile`; response includes `image_url`; PATCH and POST accepted for multipart clients.
+- Profile image upload is optional multipart `imageFile`; response includes `image_url`; PATCH and POST accepted for multipart clients. `ProfileForm` validates the uploaded file without mass-assigning the hidden string field.
 - Verb-specific routes need a generic URL rule for `OPTIONS`; `POST /notifications/{id}/read` had none, so mobile mark-read failed preflight until `api/notifications/<id>/read` was added.
 
 ## Tests
@@ -128,7 +133,14 @@ favorites and reviews through JSON endpoints. Profile updates accept optional mu
 `tests/Functional/ApiCustomerCest.php` creates users, products, inventory, rewards and notifications, then exercises each endpoint group, ownership and validation, including guest review reads, bulk read ownership, profile update, token revocation and deactivation. Run with `vendor/bin/codecept run Functional ApiCustomerCest --no-colors`.
 
 ## Changelog
+- 2026-12-09 (fix, local): favorite toggle always went to Favorites -> full-URL referrer failed "/" check -> parse referrer, same host only. Test: FavoriteStaffAccessCest
+- 2026-12-09 (fix, local): app notifications had blank headings -> toArray() dropped label/categoryLabel/targetUrl getters -> Notification::fields() lists them. Test: ApiCustomerCest::notificationsAreOwnerScopedAndCanBeReadOrDeleted
+- 2026-12-07 (fix, local): customer app accepted staff tokens -> no role guard -> check account on protected requests. Test: ApiCest::customerAppOnlyAcceptsCustomerAccounts
+- 2026-12-04 (feat, local): pushes had no retry or test seam -> single attempt, untestable -> bounded retry (3 attempts, 429/5xx/network) and injectable transport; rewards payload gains expires_at. Test: PushNotificationCest
+- 2026-12-04 (feat, local): mobile screens and pushes were unlogged/unsent -> no report or device route -> add allow-listed POST /activity, POST /devices and FCM sender hooked into NotificationService. Test: ApiCustomerCest::deviceTokensAreRegisteredPerUserAndPushIsSafeWithoutFirebase
 
+- 2026-12-03 (fix, local): profile image form could crash -> file field string was mass-assigned -> keep file validation while excluding mass assignment. Test: UserImageUploadTest
+- 2026-12-03 (fix, local): mobile audit actor and status missing -> login and explicit events lacked context -> capture it. Test: ApiCustomerCest::loyaltyAndRewardsUseExistingService
 - 2026-12-02 (feat, local): cart images were unavailable to mobile -> summary omitted image_url -> serialize each product URL. Test: cartEndpointsReuseShoppingCart
 - 2026-12-02 (feat, local): mobile rewards lacked images and count -> API omitted both -> expose product_image_url and permission-gated count. Test: ApiCustomerCest
 - 2026-12-01 (fix, local): favorite images missing -> product payload omitted image_url -> include the product image URL. Test: ApiCustomerCest::favoritesAreOwnerScopedAndStaffIsForbidden
@@ -136,8 +148,3 @@ favorites and reviews through JSON endpoints. Profile updates accept optional mu
 - 2026-11-30 (fix, local): order status chips could miss older orders -> REST had no status filter -> added `orderListFiltersByStatus` to ApiCustomerCest. Test: ApiCustomerCest
 - 2026-11-29 (feat, local): inbox lacked web bulk read -> no REST read-all route -> added caller-owned POST /notifications/read-all. Test: markAllReadOnlyTouchesOwnerNotifications
 - 2026-11-29 (feat, local): guests could not match web review detail -> read required a bearer token -> made index optional-auth with bearer-only eligibility. Test: reviewsArePublicForGuests
-- 2026-11-28 (fix, local): notification taps failed offline -> read route lacked an OPTIONS rule -> added generic preflight route. Test: curl OPTIONS /api/notifications/9/read
-- 2026-11-28 (feat, local): no account API -> settings were web-only -> added bearer profile, password and deactivation routes that revoke tokens. Test: ApiCustomerCest
-- 2026-11-28 (feat, local): mobile had no spend statistic or eligible-order list -> added customer summary and review eligibility to these JSON endpoints. Test: ApiCustomerCest
-- 2026-11-28 (fix, local): shared ApiController had no CORS filter -> browser clients were blocked -> added Origin allowlist inherited by these endpoints. Test: curl OPTIONS /api/cart
-- 2026-11-27 (feat, local): self-service JSON endpoints were missing -> no cart, loyalty, inbox, favorites or reviews API -> added scoped controllers, routes and tests. Test: ApiCustomerCest

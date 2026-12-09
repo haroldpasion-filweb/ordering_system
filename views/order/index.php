@@ -18,9 +18,12 @@ $columns = [
     'order_number',
     [
         'attribute' => 'status',
-        'value' => static fn(Order $order): string => Order::statusLabel((string) $order->status),
+        'format' => 'raw',
+        'value' => fn(Order $order): string => $this->render('../shared/_order_status_badge', [
+            'status' => (string) $order->status,
+        ]),
     ],
-    'total_amount:currency',
+    ['attribute' => 'total_amount', 'format' => 'currency', 'headerOptions' => ['class' => 'text-end'], 'contentOptions' => ['class' => 'text-end']],
     'created_at:datetime',
     'updated_at:datetime',
 ];
@@ -73,7 +76,7 @@ if (Yii::$app->user->can('order.view')) {
 
 <div class="d-flex flex-wrap gap-3 mb-4 justify-content-between align-items-center">
     <div>
-        <p class="mb-1 text-uppercase fw-semibold text-body-secondary small">CUSTOMER ORDERS</p>
+        <p class="mb-1 text-uppercase fw-semibold text-body-secondary small">Customer orders</p>
         <h1 class="mb-0 h3"><?= Html::encode($this->title) ?></h1>
     </div>
     <?php if (Yii::$app->user->can('cart.index')) : ?>

@@ -8,22 +8,36 @@ use app\models\Product;
 use Yii;
 use yii\web\BadRequestHttpException;
 use yii\web\Session;
+use \yii\db\Query;
 
 final class ShoppingCart
 {
     public const MAX_QUANTITY = 99;
     private const SESSION_KEY = 'shopping-cart';
 
-    public function add(int $productId, int $quantity): void
+    /**
+     * @param array<string, mixed> $options Product customization; replaces the product's earlier choice.
+     *                                      Empty keeps what the cart already holds for this product.
+     * @param bool $strict False when repeating an earlier order: choices removed from the menu since
+     *                     then fall back to the product's defaults instead of failing.
+     */
+    public function add(int $productId, int $quantity, array $options = [], bool $strict = true): void
     {
         $quantity = $this->normalizeQuantity($quantity);
-        $this->assertActiveProduct($productId);
+        $product = $this->assertActiveProduct($productId);
         $items = $this->items();
         $items[$productId] = min(
             self::MAX_QUANTITY,
             ($items[$productId] ?? 0) + $quantity,
         );
-        $this->storeItems($items);
+        $stored = $this->options();
+        if ($options !== [] || !isset($stored[$productId])) {
+            $selection = ProductOptions::normalize($product, $options, $strict);
+            if ($selection !== []) {
+                $stored[$productId] = $selection;
+            }
+        }
+        $this->storeItems($items, null, $stored);
     }
 
     public function update(int $productId, int $quantity): void
@@ -92,7 +106,7 @@ final class ShoppingCart
         $items = Yii::$app->user->isGuest
             ? $this->sessionItems()
             : array_column(
-                (new \yii\db\Query())
+                (new Query())
                     ->select(['product_id', 'quantity'])
                     ->from('{{%cart_items}}')
                     ->where(['user_id' => Yii::$app->user->id])
@@ -118,11 +132,36 @@ final class ShoppingCart
     }
 
     /**
-     * @return array{lines: list<array{product: Product, quantity: int, subtotal: string}>, total: string, count: int}
+     * Drink customizations by product id; only products currently in the cart.
+     *
+     * @return array<int, array<string, string|list<string>>>
+     */
+    public function options(): array
+    {
+        if (Yii::$app->user->isGuest) {
+            $options = $this->sessionOptions();
+        } else {
+            $options = [];
+            $rows = (new Query())
+                ->select(['product_id', 'options'])
+                ->from('{{%cart_items}}')
+                ->where(['user_id' => Yii::$app->user->id])
+                ->all();
+            foreach ($rows as $row) {
+                $options[(int) $row['product_id']] = ProductOptions::decode($row['options'] ?? null);
+            }
+        }
+
+        return array_filter($options, static fn(array $selection): bool => $selection !== []);
+    }
+
+    /**
+     * @return array{lines: list<array{product: Product, quantity: int, subtotal: string, unit_price: string, options: array<string, string|list<string>>, options_label: string}>, total: string, count: int}
      */
     public function summary(): array
     {
         $items = $this->items();
+        $storedOptions = $this->options();
         $products = Product::find()
             ->where(['id' => array_keys($items), 'status' => Product::STATUS_ACTIVE])
             ->indexBy('id')
@@ -137,13 +176,19 @@ final class ShoppingCart
             if ($quantity === 0) {
                 continue;
             }
-            $subtotal = (float) $product->price * $quantity;
+            // Lenient: the menu may have changed since the customer chose; fall back to defaults.
+            $options = ProductOptions::normalize($product, $storedOptions[(int) $product->id] ?? [], false);
+            $unitPrice = ProductOptions::unitPrice($product, $options);
+            $subtotal = $unitPrice * $quantity;
             $total += $subtotal;
             $count += $quantity;
             $lines[] = [
                 'product' => $product,
                 'quantity' => $quantity,
                 'subtotal' => number_format($subtotal, 2, '.', ''),
+                'unit_price' => number_format($unitPrice, 2, '.', ''),
+                'options' => $options,
+                'options_label' => ProductOptions::label($product, $options),
             ];
         }
 
@@ -185,20 +230,25 @@ final class ShoppingCart
         return $quantity;
     }
 
-    private function assertActiveProduct(int $productId): void
+    private function assertActiveProduct(int $productId): Product
     {
-        if (!Product::find()->where(['id' => $productId, 'status' => Product::STATUS_ACTIVE])->exists()) {
+        $product = Product::find()->where(['id' => $productId, 'status' => Product::STATUS_ACTIVE])->one();
+        if ($product === null) {
             throw new BadRequestHttpException('This product is unavailable and cannot be added.');
         }
+
+        return $product;
     }
 
     /**
      * @param array<int, int> $items
+     * @param array<int, array<string, string|list<string>>>|null $options Null keeps the current choices.
      */
-    private function storeItems(array $items, ?string $token = null): void
+    private function storeItems(array $items, ?string $token = null, ?array $options = null): void
     {
+        $options = array_intersect_key($options ?? $this->options(), $items);
         if (!Yii::$app->user->isGuest) {
-            $this->storeDatabaseItems($items);
+            $this->storeDatabaseItems($items, $options);
             if ($token !== null) {
                 $this->storeToken($token);
             }
@@ -207,6 +257,7 @@ final class ShoppingCart
         }
         $this->session()->set(self::SESSION_KEY, [
             'items' => $items,
+            'options' => $options,
             'checkout_token' => $token ?? bin2hex(random_bytes(24)),
         ]);
     }
@@ -222,13 +273,17 @@ final class ShoppingCart
             return;
         }
         $accountItems = $this->items();
+        $accountOptions = $this->options();
+        foreach ($this->sessionOptions() as $productId => $selection) {
+            $accountOptions[$productId] = $selection;
+        }
         foreach ($sessionItems as $productId => $quantity) {
             $accountItems[$productId] = min(
                 self::MAX_QUANTITY,
                 ($accountItems[$productId] ?? 0) + $quantity,
             );
         }
-        $this->storeItems($accountItems);
+        $this->storeItems($accountItems, null, $accountOptions);
         $this->session()->remove(self::SESSION_KEY);
     }
 
@@ -246,9 +301,27 @@ final class ShoppingCart
     }
 
     /**
-     * @param array<int, int> $items
+     * @return array<int, array<string, string|list<string>>>
      */
-    private function storeDatabaseItems(array $items): void
+    private function sessionOptions(): array
+    {
+        $stored = $this->session()->get(self::SESSION_KEY, []);
+        $options = is_array($stored) && is_array($stored['options'] ?? null) ? $stored['options'] : [];
+        $clean = [];
+        foreach ($options as $productId => $selection) {
+            if (is_array($selection)) {
+                $clean[(int) $productId] = $selection;
+            }
+        }
+
+        return $clean;
+    }
+
+    /**
+     * @param array<int, int> $items
+     * @param array<int, array<string, string|list<string>>> $options
+     */
+    private function storeDatabaseItems(array $items, array $options): void
     {
         $db = Yii::$app->db;
         $transaction = $db->beginTransaction();
@@ -262,6 +335,7 @@ final class ShoppingCart
                     'user_id' => Yii::$app->user->id,
                     'product_id' => $productId,
                     'quantity' => $quantity,
+                    'options' => ProductOptions::encode($options[$productId] ?? []),
                     'created_by' => Yii::$app->user->id,
                     'updated_by' => Yii::$app->user->id,
                     'created_at' => $now,
@@ -283,6 +357,7 @@ final class ShoppingCart
         $stored = $this->session()->get(self::SESSION_KEY, []);
         $this->session()->set(self::SESSION_KEY, [
             'items' => is_array($stored) ? ($stored['items'] ?? []) : [],
+            'options' => is_array($stored) ? ($stored['options'] ?? []) : [],
             'checkout_token' => $token,
         ]);
     }

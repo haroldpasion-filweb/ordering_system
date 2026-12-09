@@ -91,7 +91,7 @@ $specialProducts = $product->is_special ? [$product] : [];
                 <?= Html::encode($product->name) ?>
             <?php endif; ?>
         </h3>
-        <p class="mb-3 text-body-secondary small">
+        <p class="mb-3 text-body-secondary small product-card-description">
             <?= Html::encode($product->description ?? '') ?>
         </p>
         <div class="d-flex mt-auto gap-2 justify-content-between align-items-center">
@@ -102,11 +102,11 @@ $specialProducts = $product->is_special ? [$product] : [];
         ?>
         <?php if ($canAddToCart && $stockStatus !== 'out') : ?>
             <?php if ($batchFormId !== null) : ?>
-                <div class="d-flex gap-2 mt-3 align-items-center position-relative z-2">
+                <div class="d-flex flex-wrap gap-2 mt-3 align-items-center position-relative z-2">
                     <label class="mb-0 form-label small" for="qty-<?= $product->id ?>">Quantity</label>
                     <?= Html::input('number', 'quantities[' . $product->id . ']', 0, [
                         'id' => 'qty-' . $product->id,
-                        'class' => 'form-control',
+                        'class' => 'form-control product-card-quantity',
                         'min' => 0,
                         'max' => 99,
                         'step' => 1,
@@ -122,6 +122,7 @@ $specialProducts = $product->is_special ? [$product] : [];
                 'data-quantity-source' => '#qty-' . $product->id,
             ]) ?>
             <?= Html::hiddenInput('quantity', '1') ?>
+            <?= $this->render('_drink_options', ['product' => $product]) ?>
             <?= Html::submitButton('Add to cart', ['class' => 'btn btn-primary w-100']) ?>
             <?= Html::endForm() ?>
         <?php endif; ?>

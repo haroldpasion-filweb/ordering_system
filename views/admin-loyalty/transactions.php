@@ -89,6 +89,8 @@ $isRedemptions = Yii::$app->controller->action->id === 'redemptions';
             ],
             [
                 'attribute' => 'points',
+                'headerOptions' => ['class' => 'text-end'],
+                'contentOptions' => ['class' => 'text-end'],
                 'value' => static fn(LoyaltyPointTransaction $transaction): string =>
                     ($transaction->points > 0 ? '+' : '') . Yii::$app->formatter->asInteger($transaction->points),
             ],

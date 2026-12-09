@@ -8,6 +8,7 @@ use Yii;
 use yii\behaviors\BlameableBehavior;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
+use yii\helpers\Url;
 
 class Notification extends ActiveRecord
 {
@@ -90,6 +91,18 @@ class Notification extends ActiveRecord
             str_starts_with($type, 'system_') => self::CATEGORY_SYSTEM,
             default => self::CATEGORY_SYSTEM,
         };
+    }
+
+    /**
+     * API rows ask for these getters by name; toArray() only returns names listed here.
+     */
+    public function fields(): array
+    {
+        return array_merge(parent::fields(), [
+            'label' => fn(): string => $this->getLabel(),
+            'categoryLabel' => fn(): string => $this->getCategoryLabel(),
+            'targetUrl' => fn(): string => Url::to($this->getTargetUrl()),
+        ]);
     }
 
     public function getCategoryLabel(): string

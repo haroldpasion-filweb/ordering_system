@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace app\controllers;
 
+use app\models\Product;
 use app\services\Navigation;
-
 use app\services\OrderService;
 use app\services\ShoppingCart;
 use Yii;
@@ -35,7 +35,7 @@ final class CartController extends Controller
                     ['actions' => ['index', 'summary'], 'allow' => true, 'roles' => ['cart.index']],
                     ['actions' => ['add', 'add-batch'], 'allow' => true, 'roles' => ['cart.add']],
                     ['actions' => ['update'], 'allow' => true, 'roles' => ['cart.update']],
-                    ['actions' => ['remove'], 'allow' => true, 'roles' => ['cart.remove']],
+                    ['actions' => ['remove', 'clear'], 'allow' => true, 'roles' => ['cart.remove']],
                     ['actions' => ['checkout'], 'allow' => true, 'roles' => ['cart.checkout']],
                 ],
             ],
@@ -46,6 +46,7 @@ final class CartController extends Controller
                     'add-batch' => ['POST'],
                     'update' => ['POST'],
                     'remove' => ['POST'],
+                    'clear' => ['POST'],
                     'checkout' => ['GET', 'POST'],
                     'summary' => ['GET'],
                 ],
@@ -74,10 +75,12 @@ final class CartController extends Controller
 
     public function actionAdd(int $id): Response|array
     {
+        $product = Product::findOne($id);
         $cart = new ShoppingCart();
-        $cart->add($id, $this->postedQuantity());
+        $options = $this->request->post('options', []);
+        $cart->add($id, $this->postedQuantity(), is_array($options) ? $options : []);
 
-        return $this->cartResponse($cart, 'Product added to your cart.');
+        return $this->cartResponse($cart, ($product?->name ?? 'Product') . ' added to your cart.');
     }
 
     /**
@@ -135,6 +138,14 @@ final class CartController extends Controller
         return $this->cartResponse(new ShoppingCart(), 'Product removed from your cart.');
     }
 
+    public function actionClear(): Response|array
+    {
+        $cart = new ShoppingCart();
+        $cart->clear();
+
+        return $this->cartResponse($cart, 'Cart cleared.');
+    }
+
     public function actionCheckout(): Response|string
     {
         $cart = new ShoppingCart();
@@ -149,8 +160,14 @@ final class CartController extends Controller
             $cart->assertCheckoutToken($token);
 
             $items = [];
+            // Summary options are already checked against today's menu, so a choice the café
+            // removed since it was added falls back to the default instead of blocking checkout.
+            $options = [];
+            foreach ($cart->summary()['lines'] as $line) {
+                $options[(int) $line['product']->id] = $line['options'];
+            }
             foreach ($cart->items() as $productId => $quantity) {
-                $items[] = ['product_id' => $productId, 'quantity' => $quantity];
+                $items[] = ['product_id' => $productId, 'quantity' => $quantity, 'options' => $options[$productId] ?? []];
             }
             $order = (new OrderService())->create(
                 (int) Yii::$app->user->id,
@@ -190,7 +207,7 @@ final class CartController extends Controller
 
         Yii::$app->response->format = Response::FORMAT_JSON;
 
-        return [
+        $data = [
             'success' => true,
             'message' => $message,
             'count' => $summary['count'],
@@ -199,6 +216,22 @@ final class CartController extends Controller
                 'summary' => $summary,
             ]),
         ];
+        if ($this->request->post('_cartPage') === '1') {
+            $data['page'] = [
+                'lines' => array_map(
+                    static fn(array $line): array => [
+                        'product_id' => (int) $line['product']->id,
+                        'quantity' => (int) $line['quantity'],
+                        'subtotal' => Yii::$app->formatter->asCurrency($line['subtotal']),
+                    ],
+                    $summary['lines'],
+                ),
+                'count' => $summary['count'],
+                'total' => Yii::$app->formatter->asCurrency($summary['total']),
+            ];
+        }
+
+        return $data;
     }
 
     private function postedQuantity(bool $allowZero = false): int

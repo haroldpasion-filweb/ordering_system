@@ -7,6 +7,7 @@ namespace app\services;
 use app\models\Notification;
 use app\models\User;
 use Yii;
+use yii\db\Query;
 
 final class NotificationService
 {
@@ -30,6 +31,16 @@ final class NotificationService
     public const TYPE_LOYALTY_EARNED = 'loyalty_earned';
     public const TYPE_LOYALTY_REDEEMED = 'loyalty_redeemed';
     public const TYPE_LOYALTY_TIER_UP = 'loyalty_tier_up';
+
+    /** Customer-facing updates that are also pushed to the mobile app. */
+    private const PUSH_TYPES = [
+        self::TYPE_ORDER_STATUS,
+        self::TYPE_ORDER_CANCELLED,
+        self::TYPE_LOYALTY_EARNED,
+        self::TYPE_LOYALTY_REDEEMED,
+        self::TYPE_LOYALTY_TIER_UP,
+        self::TYPE_PRODUCT_CREATED,
+    ];
 
     public static function notifyAll(
         string $type,
@@ -109,6 +120,19 @@ final class NotificationService
                 ['user_id', 'type', 'message', 'target_route', 'target_id', 'created_at', 'category', 'order_id', 'status'],
                 $rows,
             )->execute();
+            if (in_array($type, self::PUSH_TYPES, true)) {
+                PushNotificationService::sendToUsers(
+                    array_column($rows, 0),
+                    'Cafébara',
+                    $message,
+                    array_filter([
+                        'type' => $type,
+                        'route' => $route,
+                        'target_id' => $targetId === null ? null : (string) $targetId,
+                        'order_id' => $orderId === null ? null : (string) $orderId,
+                    ], static fn(?string $value): bool => $value !== null),
+                );
+            }
         }
     }
 
@@ -119,7 +143,10 @@ final class NotificationService
     {
         $auth = Yii::$app->authManager;
         $ids = [];
-        foreach (User::find()->select('id')->where(['status' => User::STATUS_ACTIVE])->column() as $id) {
+        $candidates = $managersOnly || $adminsOnly
+            ? self::staffCandidateIds()
+            : User::find()->select('id')->where(['status' => User::STATUS_ACTIVE])->column();
+        foreach ($candidates as $id) {
             if (!$auth->checkAccess($id, 'notification.index')) {
                 continue;
             }
@@ -135,5 +162,23 @@ final class NotificationService
         }
 
         return $ids;
+    }
+
+    /**
+     * Active users holding any RBAC item besides the plain customer role. Only they can be staff
+     * or admin, so permission checks run on a handful of users instead of every customer.
+     *
+     * @return list<int|string>
+     */
+    public static function staffCandidateIds(): array
+    {
+        return (new Query())
+            ->select('a.user_id')
+            ->distinct()
+            ->from(['a' => Yii::$app->authManager->assignmentTable])
+            ->innerJoin(['u' => User::tableName()], 'u.id = a.user_id')
+            ->where(['u.status' => User::STATUS_ACTIVE])
+            ->andWhere(['<>', 'a.item_name', 'customer'])
+            ->column();
     }
 }

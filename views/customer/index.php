@@ -1,6 +1,7 @@
 <?php
 
 use app\services\Navigation;
+
 /** @var yii\web\View $this */
 /** @var list<app\models\Product> $featuredProducts */
 /** @var list<app\models\Product> $specialProducts */
@@ -58,7 +59,7 @@ $loyalty = $loyalty ?? ['current' => 0, 'lifetimeEarned' => 0, 'lifetimeRedeemed
     <?php foreach (
         [
             ['Current Points', Yii::$app->formatter->asInteger($loyalty['current'] ?? 0), 'bi-stars', 'Ready to redeem'],
-            // ['Total Orders', (string) ($orderCount ?? 0), 'bi-receipt', 'All statuses'],
+            ['Total Orders', (string) ($orderCount ?? 0), 'bi-receipt', 'All statuses'],
             ['Total Amount Spent', Yii::$app->formatter->asCurrency($totalSpent ?? 0), 'bi-cash-coin', 'Completed orders'],
             [
                 'Favorite Product',
@@ -103,13 +104,13 @@ $loyalty = $loyalty ?? ['current' => 0, 'lifetimeEarned' => 0, 'lifetimeRedeemed
     <?php endif; ?>
 </div>
 
-<!-- <div class="row g-4 mb-4">
+<div class="row g-4 mb-4">
     <div class="col-12 col-lg-6">
         <section class="card h-100 admin-panel dashboard-activity-panel">
             <div class="d-flex flex-nowrap gap-2 card-header justify-content-between align-items-center">
                 <h2 class="mb-0 h5">Recent orders</h2>
                 <?php if (Yii::$app->user->can('order.index')) : ?>
-                    <?= Html::a('View all', Navigation::url(Navigation::ORDER_INDEX), ['class' => 'btn btn-primary btn-sm']) ?>
+                    <?= Html::a('View all', Navigation::url(Navigation::ORDER_INDEX), ['class' => 'btn btn-primary btn-sm ms-auto']) ?>
                 <?php endif; ?>
             </div>
             <?php if (($recentOrders ?? []) === []) : ?>
@@ -124,13 +125,14 @@ $loyalty = $loyalty ?? ['current' => 0, 'lifetimeEarned' => 0, 'lifetimeRedeemed
                             '<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">'
                                 . '<span><strong>' . Html::encode($order->order_number) . '</strong>'
                                 . '<small class="d-block text-body-secondary">'
-                                . Html::encode(ucfirst((string) $order->status)) . ' · '
                                 . Html::encode(Yii::$app->formatter->asDatetime($order->created_at))
                                 . '</small></span>'
+                                . '<span class="d-flex flex-wrap gap-2 align-items-center">'
+                                . $this->render('../shared/_order_status_badge', ['status' => (string) $order->status])
                                 . '<strong>' . Html::encode(Yii::$app->formatter->asCurrency($order->total_amount)) . '</strong>'
-                                . '</div>',
+                                . '</span></div>',
                             Navigation::url(Navigation::ORDER_VIEW, ['id' => $order->id]),
-                            ['class' => 'list-group-item list-group-item-action'],
+                            ['class' => 'list-group-item list-group-item-action', 'encode' => false],
                         ) ?>
                     <?php endforeach; ?>
                 </div>
@@ -143,7 +145,7 @@ $loyalty = $loyalty ?? ['current' => 0, 'lifetimeEarned' => 0, 'lifetimeRedeemed
             <div class="d-flex flex-nowrap gap-2 card-header justify-content-between align-items-center">
                 <h2 class="mb-0 h5">Recent notifications</h2>
                 <?php if (Yii::$app->user->can('notification.index')) : ?>
-                    <?= Html::a('View all', Navigation::url(Navigation::NOTIFICATIONS), ['class' => 'btn btn-primary btn-sm']) ?>
+                    <?= Html::a('View all', Navigation::url(Navigation::NOTIFICATIONS), ['class' => 'btn btn-primary btn-sm ms-auto']) ?>
                 <?php endif; ?>
             </div>
             <?php if (($recentNotifications ?? []) === []) : ?>
@@ -170,13 +172,13 @@ $loyalty = $loyalty ?? ['current' => 0, 'lifetimeEarned' => 0, 'lifetimeRedeemed
             <?php endif; ?>
         </section>
     </div>
-</div> -->
+</div>
 
 <?php if (Yii::$app->user->can('loyalty.view')) : ?>
     <section class="mb-4 card cafebara-dashboard-card">
         <div class="d-flex flex-nowrap gap-2 card-header justify-content-between align-items-center">
             <h2 class="mb-0 h5">Your loyalty journey</h2>
-            <?= Html::a('Open My Rewards', Navigation::url(Navigation::REWARDS), ['class' => 'btn btn-outline-primary btn-sm ms-auto']) ?>
+            <?= Html::a('Open My Rewards', Navigation::url(Navigation::REWARDS), ['class' => 'btn btn-outline-primary btn-sm d-flex justify-content-center text-center']) ?>
         </div>
         <div class="card-body">
             <div class="row g-3 align-items-center text-center">

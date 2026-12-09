@@ -46,7 +46,7 @@ class UserSeeder
                 }
 
                 $added++;
-            } elseif ($user->image_data === null || $user->image_data === '') {
+            } elseif ($user->image_mime === null || $user->image_mime === '') {
                 $this->applyDefaultLogo($user, $logoData, $logoMime, $logoName);
                 $user->save(false, ['image_data', 'image_mime', 'image_name', 'updated_at', 'updated_by']);
             }

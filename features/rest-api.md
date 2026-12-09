@@ -14,6 +14,8 @@ entry:
   - GET /api/products/highlights
   - POST /api/orders
 files:
+  - models/LoginForm.php
+  - web/index.php
   - modules/api/Module.php
   - modules/api/controllers/ApiController.php
   - modules/api/controllers/AuthController.php
@@ -36,9 +38,11 @@ files:
   - config/web.php
   - config/test.php
   - docs/API.md
-  - docs/cafebara-api.postman_collection.json
 tests:
   - tests/Functional/ApiCest.php
+  - tests/Unit/Controllers/ApiCorsTest.php
+  - tests/Unit/Controllers/AdminUserRoleAssignmentTest.php
+  - tests/Unit/Models/UserImageUploadTest.php
   - tests/Unit/Models/UserTest.php
 data: [api_tokens, users.image_data]
 config: [ApplicationSettings::pagination, API_CORS_ORIGINS]
@@ -46,7 +50,7 @@ connections:
   - rest-api-customer: sub-feature: customer self-service endpoints for cart, loyalty, rewards, notifications, favorites and reviews.
 hubs:
   - hub-navigation: API pretty routes live in Module::urlRules; Navigation owns only browser-facing patterns.
-updated: 2026-12-01
+updated: 2026-12-09
 ---
 
 # REST API
@@ -88,16 +92,16 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 - logic: `ApiController` handles bearer auth, JSON errors and envelopes; `OrderCreateForm` and `RegisterForm` validate input; `RegistrationService::register` owns signup writes shared with the website.
 - data: `ApiToken` stores only hashed tokens with expiry/revocation; `Product::beforeSave` keeps highlight flags exclusive; `OrderService` and `OrderStatusService` own order writes.
 - presentation/output: `yii\rest\Serializer` renders JSON; no views.
-- config: `config/web.php` and `config/test.php` register the module; `config/params.php` supplies `apiCorsOrigins` from `API_CORS_ORIGINS`; `docs/API.md` and the Postman collection document it.
+- config: `config/web.php` and `config/test.php` register the module; `config/params.php` supplies `apiCorsOrigins` from `API_CORS_ORIGINS`; `docs/API.md` documents the endpoints.
 
 ## Flow
 
-1. A client posts credentials to `/api/login`; `LoginForm::validate` applies the existing password and lockout checks.
+1. A client posts credentials to `/api/login`; `LoginForm::validate` checks them, and customer-app requests require an eligible customer role before token issuance.
 2. A client posts signup fields to `/api/register` (JSON or multipart); `RegisterForm` validates fields and optional `imageFile`.
 3. `RegistrationService::register` creates an active user, applies `UserImageService` image when present, credits audit columns to itself and assigns `customer`; `actionRegister` issues token payload.
 4. `HttpBearerAuth` calls `User::findIdentityByAccessToken`, which resolves the token hash through `ApiToken::findActive`.
-5. `AccessControl` checks the endpoint's RBAC permission against the token identity.
-6. `ProductController` uses `ProductSearch::searchMenu` for the public catalog, `ReviewService::summaries` for card ratings and `Product::stockStatus` for availability; highlights reuse `ProductReportService::bestSellers`; every payload adds `category_name` with a `Cafébara menu` fallback.
+5. `AccessControl` checks endpoint permissions; customer-app requests also verify the account role on protected requests.
+6. `ProductController` uses `ProductSearch::searchMenu` for the public catalog, `ReviewService::summaries` for card ratings and `Product::stockStatus` for availability; highlights reuse `ProductReportService::bestSellers` and add each best seller's `image_url`; every product payload adds `category_name` with a `Cafébara menu` fallback.
 7. `OrderCreateForm::validateItems` rejects malformed items before any write.
 8. `OrderController::actionCreate` delegates to `OrderService::create`, which snapshots prices and computes the total.
 9. `OrderController::actionIndex` scopes with `OrderAccessPolicy::scopeToOwner`, applies `status` before pagination; `actionView` scopes the same way.
@@ -110,13 +114,15 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 - API requests use a stateless user component (`enableSession = false`, `loginUrl = null`) that is restored after the request; browser cookies do not authenticate API calls.
 - Guests can read the catalog, but every order endpoint requires a bearer token even if the browser has a session.
 - Staff/admin tokens can read all orders; customers are scoped to `user_id` by `OrderAccessPolicy`.
-- Profile/register image upload is optional multipart `imageFile` (png/jpg/jpeg/webp/gif/avif, 3MB); browser `image_url` is session-protected; bearer clients fetch `/api/profile/image`.
+- Profile/register image upload is optional multipart `imageFile` (png/jpg/jpeg/webp/gif/avif, 3MB); browser `image_url` is session-protected; bearer clients fetch `/api/profile/image`. User and registration models validate uploads without mass-assigning Yii's hidden string file field.
 - `ApplicationSettings::pagination()` supplies the same page size for API and web lists; `ProductSearch::searchMenu($params, false)` keeps that list size.
 - Product/user image URLs carry `v=<updated_at>` so replaced images are not served from stale cache.
-- `category_name` and `stock_label` are presentation fields; the menu, highlights and detail payloads share the same serializer.
+- `category_name` and `stock_label` are presentation fields; best-seller rows also include `image_url` so mobile can render them without fetching a menu page.
 - Validation failures return 422 with field errors (registration reuses the web `RegisterForm` and `RegistrationService::register`); authentication failures return 401 and permission failures 403.
 - The checkout token from `ShoppingCart` is not an API credential and is never accepted as a bearer token.
 - Browser calls need an allowed `Origin`; `Cors` runs before `verbFilter`. Verb-specific rules miss `OPTIONS`, so generic fallbacks such as `api/notifications/<id>/read` keep preflight out of the 404 path.
+- CORS allows `X-Cafebara-Client` and `X-Cafebara-App`; the latter is client-supplied and is not a security boundary for the shared API.
+- Customer-app requests require an assigned customer role without staff/admin roles; requests without the app header retain existing API access.
 
 ## Tests
 
@@ -124,15 +130,13 @@ External clients authenticate with a revocable bearer token and use JSON endpoin
 
 ## Changelog
 
+- 2026-12-09 (fix, local): API slow and unsafe on retry -> photo blobs in every query, no order token, login counter kept -> slim find(), checkout_token, reset. Test: ApiCest
+- 2026-12-07 (fix, local): staff could sign in to customer app -> no app role guard -> check login and sessions. Test: ApiCest::customerAppOnlyAcceptsCustomerAccounts
+- 2026-12-03 (fix, local): user image forms crashed -> hidden file field was assigned to UploadedFile -> exclude it from mass assignment but retain validation. Test: UserImageUploadTest, AdminUserRoleAssignmentTest::testAdminUpdateUploadsAndPreservesProfileImage
+- 2026-12-03 (feat, local): mobile best sellers had no product photos -> highlights omitted image metadata -> include each product `image_url`. Test: ApiCest
+- 2026-12-03 (fix, local): API login actor missing -> token login lacked request identity -> capture actor. Test: ActivityLogCest::mobileLoginAndLogoutRecordTheTokenOwner
+- 2026-12-02 (fix, local): menu page "cannot reach server" on phone -> `GET api/products/highlights` had no verb-less rule, so the OPTIONS preflight 404'd -> added `api/products/highlights`. Test: ApiCorsTest
+- 2026-12-02 (fix, local): app requests failed CORS preflight -> client header was not allowed -> allow X-Cafebara-Client. Test: ApiCorsTest
 - 2026-12-01 (fix, local): mobile photo failed -> browser image required a session -> add owner-only bearer image endpoint. Test: ApiCest::profileImageIsPrivateToTokenOwner
 - 2026-12-01 (feat, local): API had no profile image support -> register/profile payloads lacked image -> added optional multipart `imageFile`, `UserImageService`, `image_url`, and user image migration. Test: php -l AuthController/User
 - 2026-11-30 (fix, local): mobile order chips filtered only the first page -> REST ignored status -> apply `status`/`active` in `actionIndex` before pagination. Test: ApiCustomerCest
-- 2026-11-29 (feat, local): REST route table lacked bulk inbox read -> no POST /notifications/read-all -> added the action route and OPTIONS fallback. Test: ApiCustomerCest
-- 2026-11-29 (fix, local): special products could also appear featured -> flags were trusted on save -> Product::beforeSave clears is_featured when is_special. Test: ProductTest
-- 2026-11-29 (feat, local): mobile detail had no category label -> payload omitted category -> eager-load categoryRecord and add category_name. Test: ApiCest::catalogIsPublicAndPaginated
-- 2026-11-28 (fix, local): notification preflight 404'd before Cors -> POST-only URL rule -> added generic read route for OPTIONS. Test: curl OPTIONS /api/notifications/9/read
-- 2026-11-28 (feat, local): account settings had no API -> profile, password and deactivation actions were web-only -> added bearer routes that reuse web forms and revoke tokens. Test: ApiCustomerCest
-- 2026-11-28 (feat, local): menu had no web filters, ratings or stock -> API returned only active rows -> reused ProductSearch and ReviewService. Test: ApiCest::catalogIsPublicAndPaginated
-- 2026-11-28 (fix, local): replaced product images stayed stale in the browser -> the image path had no version -> getImageUrl appends the product's updated_at. Test: curl /api/products
-- 2026-11-28 (feat, local): menu lacked web highlights -> no public flags or sales endpoint -> added GET /api/products/highlights. Test: ApiCest::productHighlightsExposeFlagsAndCompletedOrderSales
-- 2026-11-28 (docs, local): API contract had no customer summary or review eligibility -> documented both endpoints in docs/API.md. Test: ApiCustomerCest

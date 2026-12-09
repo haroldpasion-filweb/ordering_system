@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace app\tests\Functional;
 
+use app\models\ActivityLog;
 use app\models\Category;
 use app\models\LoyaltyPointTransaction;
 use app\models\Notification;
@@ -205,13 +206,21 @@ final class ApiCustomerCest
         $I->assertNotEmpty($matched);
         $I->assertStringContainsString('uploads/reward-test.jpg', (string) $matched[0]['product_image_url']);
 
-        $this->product->updateAttributes(['status' => Product::STATUS_INACTIVE]);
+        $this->product->updateAttributes(['status' => Product::STATUS_ARCHIVED]);
         $I->sendAjaxGetRequest('/index.php?r=api/loyalty/index');
         $I->assertSame($baseline, $this->json($I)['data']['summary']['redeemable_rewards']);
         $this->product->updateAttributes(['status' => Product::STATUS_ACTIVE]);
 
+        $I->haveHttpHeader('X-Cafebara-Client', 'mobile');
         $I->sendAjaxPostRequest('/index.php?r=api/loyalty/redeem&id=' . $reward->id);
         $I->seeResponseCodeIs(201);
+        $log = ActivityLog::findOne(['event' => ActivityLog::REWARD_REDEEMED, 'user_id' => $this->customer->id]);
+        $I->assertNotNull($log);
+        $I->assertSame($this->customer->username, $log->username_snapshot);
+        $I->assertSame('mobile', $log->source);
+        $I->assertSame('POST', $log->method);
+        $I->assertSame(201, (int) $log->status_code);
+        $I->assertSame(0, (int) ActivityLog::find()->where(['event' => ActivityLog::ACTION_CREATE, 'route' => 'api/loyalty/redeem', 'user_id' => $this->customer->id])->count());
         $redeemed = $this->json($I)['data'];
         $I->assertSame(-50, $redeemed['points']);
         $I->assertStringStartsWith('CB-', (string) $redeemed['order_number']);
@@ -242,6 +251,8 @@ final class ApiCustomerCest
         $I->seeResponseCodeIs(200);
         $notifications = $this->json($I)['data'];
         $I->assertSame('Api customer notice ' . $this->suffix, $notifications[0]['message']);
+        $I->assertSame(Notification::categoryLabel(Notification::CATEGORY_SYSTEM), $notifications[0]['categoryLabel']);
+        $I->assertNotSame('', $notifications[0]['label']);
         $I->assertFalse(in_array($foreignNotification->message, array_column($notifications, 'message'), true));
 
         $notificationId = (int) $notifications[0]['id'];
@@ -258,6 +269,28 @@ final class ApiCustomerCest
 
         $I->sendAjaxGetRequest('/index.php?r=api/notification/unread-count');
         $I->assertSame(0, $this->json($I)['data']['count']);
+    }
+
+    public function deviceTokensAreRegisteredPerUserAndPushIsSafeWithoutFirebase(FunctionalTester $I): void
+    {
+        $token = 'fcm-token-' . $this->suffix . '-abcdefghijklmnop';
+        $I->haveHttpHeader('Authorization', 'Bearer ' . $this->login($I, $this->customer->username));
+        $I->sendAjaxPostRequest('/index.php?r=api/device/register', ['token' => 'short']);
+        $I->seeResponseCodeIs(422);
+        $I->sendAjaxPostRequest('/index.php?r=api/device/register', ['token' => $token]);
+        $I->seeResponseCodeIs(201);
+        $I->sendAjaxPostRequest('/index.php?r=api/device/register', ['token' => $token]);
+        $I->seeResponseCodeIs(201);
+        $I->assertSame(1, (int) \Yii::$app->db->createCommand('SELECT COUNT(*) FROM {{%device_token}} WHERE token = :t', [':t' => $token])->queryScalar());
+
+        $I->haveHttpHeader('Authorization', 'Bearer ' . $this->login($I, $this->other->username));
+        $I->sendAjaxPostRequest('/index.php?r=api/device/register', ['token' => $token]);
+        $I->assertEquals($this->other->id, \Yii::$app->db->createCommand('SELECT user_id FROM {{%device_token}} WHERE token = :t', [':t' => $token])->queryScalar());
+
+        NotificationService::notifyUser((int) $this->other->id, NotificationService::TYPE_ORDER_STATUS, 'Push test ' . $this->suffix, '/orders');
+        $I->sendAjaxPostRequest('/index.php?r=api/device/unregister', ['token' => $token]);
+        $I->seeResponseCodeIs(200);
+        $I->assertSame(0, (int) \Yii::$app->db->createCommand('SELECT COUNT(*) FROM {{%device_token}} WHERE token = :t', [':t' => $token])->queryScalar());
     }
 
     public function markAllReadOnlyTouchesOwnerNotifications(FunctionalTester $I): void

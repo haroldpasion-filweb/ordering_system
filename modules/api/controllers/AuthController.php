@@ -11,6 +11,7 @@ use app\models\ProfileForm;
 use app\models\RegisterForm;
 use app\models\User;
 use app\modules\api\models\ApiToken;
+use app\services\ActivityLogger;
 use app\services\RegistrationService;
 use app\services\UserImageService;
 use Yii;
@@ -62,7 +63,13 @@ final class AuthController extends ApiController
             $this->fail(401, 'invalid_credentials', $message, ['credentials' => array_values($form->getFirstErrors())]);
         }
 
-        return $this->ok($this->tokenPayload($form->getUser()));
+        $user = $form->getUser();
+        if ($this->isCustomerApp() && !$this->isCustomerAccount((int) $user->id)) {
+            $this->fail(403, 'customer_only', 'This app is for customer accounts only.');
+        }
+        $form->clearFailedAttempts();
+        ActivityLogger::setActorId($user->getId());
+        return $this->ok($this->tokenPayload($user));
     }
 
     public function actionRegister(): array
@@ -79,6 +86,7 @@ final class AuthController extends ApiController
             $this->fail(422, 'registration_failed', 'We could not create your account.', $user->getErrors());
         }
 
+        ActivityLogger::setActorId((int) $user->id);
         return $this->ok($this->tokenPayload($user));
     }
 
@@ -114,8 +122,8 @@ final class AuthController extends ApiController
 
     public function actionProfileImage(): Response
     {
-        $user = $this->currentUser();
-        if ($user->image_data === null || $user->image_data === '') {
+        $user = User::find()->select(['image_data', 'image_mime'])->where(['id' => $this->currentUser()->id])->one();
+        if ($user === null || $user->image_data === null || $user->image_data === '') {
             $this->fail(404, 'not_found', 'Profile photo not found.');
         }
 

@@ -122,8 +122,18 @@ JS);
             </tr>
         </template>
 
-        <button type="button" class="mt-3 btn btn-primary" data-add-ingredient <?= $inventoryItems === [] ? 'disabled' : '' ?>>
-            <i class="me-1 bi bi-plus-lg" aria-hidden="true"></i>Add ingredient
-        </button>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <button type="button" class="btn btn-primary" data-add-ingredient <?= $inventoryItems === [] ? 'disabled' : '' ?>>
+                <i class="me-1 bi bi-plus-lg" aria-hidden="true"></i>Add ingredient
+            </button>
+            <?php if (Yii::$app->user->can('inventory.create')) : ?>
+                <button type="button" class="btn btn-outline-primary" data-quick-open="inventory">
+                    <i class="me-1 bi bi-box-seam" aria-hidden="true"></i>New inventory item
+                </button>
+            <?php endif; ?>
+        </div>
+        <?php if (Yii::$app->user->can('inventory.create')) : ?>
+            <p class="mt-2 mb-0 text-body-secondary small">Missing an ingredient? Create it here and it becomes selectable right away.</p>
+        <?php endif; ?>
     </div>
 </section>

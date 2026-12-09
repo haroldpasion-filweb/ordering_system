@@ -52,6 +52,15 @@ final class CartSummaryCest
         (new ShoppingCart())->add($this->productId, 2);
     }
 
+    public function cartPageOffersLiveUpdatesAndConfirmedClear(FunctionalTester $I): void
+    {
+        $I->amOnRoute('cart/index');
+        $I->seeResponseCodeIs(200);
+        $I->seeElement('[data-cart-page]');
+        $I->seeElement('form[data-cart-ajax="1"][data-cart-page="1"]');
+        $I->seeElement('button[data-confirm-modal="Remove every item from your cart?"]');
+    }
+
     public function ajaxSummaryReturnsDrawerMarkup(FunctionalTester $I): void
     {
         $I->sendAjaxGetRequest('/index.php?r=cart%2Fsummary');
@@ -79,6 +88,32 @@ final class CartSummaryCest
         $I->seeResponseCodeIs(200);
         $data = json_decode($I->grabPageSource(), true, 512, JSON_THROW_ON_ERROR);
         $I->assertSame(5, $data['count']);
-        $I->assertSame('Product added to your cart.', $data['message']);
+        $I->assertStringStartsWith('Cart AJAX product ', $data['message']);
+    }
+
+    public function ajaxCartPageUpdateReturnsCurrentQuantitiesAndTotals(FunctionalTester $I): void
+    {
+        $I->sendAjaxPostRequest('/index.php?r=cart%2Fupdate&id=' . $this->productId, [
+            'quantity' => 3,
+            '_cartPage' => '1',
+        ]);
+        $I->seeResponseCodeIs(200);
+        $page = json_decode($I->grabPageSource(), true, 512, JSON_THROW_ON_ERROR)['page'];
+        $I->assertSame(3, $page['count']);
+        $I->assertCount(1, $page['lines']);
+        $I->assertSame($this->productId, $page['lines'][0]['product_id']);
+        $I->assertSame(3, $page['lines'][0]['quantity']);
+        $I->assertStringContainsString('75.00', $page['lines'][0]['subtotal']);
+        $I->assertStringContainsString('75.00', $page['total']);
+    }
+
+    public function ajaxClearEmptiesCartPage(FunctionalTester $I): void
+    {
+        $I->sendAjaxPostRequest('/index.php?r=cart%2Fclear', ['_cartPage' => '1']);
+        $I->seeResponseCodeIs(200);
+        $data = json_decode($I->grabPageSource(), true, 512, JSON_THROW_ON_ERROR);
+        $I->assertSame(0, $data['count']);
+        $I->assertSame([], $data['page']['lines']);
+        $I->assertSame('Cart cleared.', $data['message']);
     }
 }

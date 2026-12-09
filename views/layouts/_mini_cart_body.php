@@ -47,8 +47,11 @@ $canRemove = Yii::$app->user->can('cart.remove');
                     <strong><?= Html::encode($product->name) ?></strong>
                     <strong><?= Yii::$app->formatter->asCurrency($line['subtotal']) ?></strong>
                 </div>
+                <?php if (($line['options_label'] ?? '') !== '') : ?>
+                    <p class="mb-1 small text-body-secondary"><?= Html::encode($line['options_label']) ?></p>
+                <?php endif; ?>
                 <p class="mb-1 text-body-secondary small">
-                    <?= Yii::$app->formatter->asCurrency($product->price) ?> each
+                    <?= Yii::$app->formatter->asCurrency($line['unit_price'] ?? $product->price) ?> each
                 </p>
                 <div class="d-flex gap-2 mt-2 align-items-center">
                     <?php if ($canUpdate) : ?>

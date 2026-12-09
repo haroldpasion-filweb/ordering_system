@@ -69,6 +69,27 @@ final class ProductHighlightsTest extends Unit
         }
     }
 
+    public function testHomeSearchAndCategoryShortcutsUseTheExistingCatalogRoute(): void
+    {
+        $view = $this->source('views/site/index.php');
+        $controller = $this->source('controllers/SiteController.php');
+
+        self::assertStringContainsString("Html::input('search', 'q'", $view);
+        self::assertStringContainsString("Navigation::url(Navigation::PRODUCT_INDEX, ['category_id' => \$id])", $view);
+        self::assertStringContainsString("'categories' => \$this->menuCategories()", $controller);
+    }
+
+    public function testCatalogCardsUseACompactResponsiveGrid(): void
+    {
+        $view = $this->source('views/site/menu.php');
+        $css = $this->source('web/css/cafebara-theme.css');
+
+        self::assertStringContainsString('row g-3 mb-4 cafebara-product-grid', $view);
+        self::assertStringContainsString('col-6 col-sm-6 col-lg-4 col-xxl-3', $view);
+        self::assertStringContainsString('.cafebara-product-grid > [class*="col-"]', $css);
+        self::assertStringContainsString('.product-card-description', $css);
+    }
+
     public function testHighlightSurfaceFollowsColorModeTokens(): void
     {
         self::assertStringContainsString(

@@ -7,6 +7,7 @@
 use yii\bootstrap5\ActiveForm;
 use yii\bootstrap5\Html;
 use yii\captcha\Captcha;
+use yii\mail\BaseMailer;
 
 $this->title = 'Contact Cafébara';
 $this->params['meta_description'] = 'Contact Cafébara with questions about the menu, your account, or an order.';
@@ -15,12 +16,12 @@ $labelOptions = ['class' => 'form-label fw-semibold'];
 ?>
 
 <div class="container py-4 site-contact">
-    <section class="cafebara-contact-hero p-4 p-lg-5 mb-4">
-        <div class="row align-items-center g-4">
+    <section class="p-4 p-lg-5 mb-4 cafebara-contact-hero">
+        <div class="row g-4 align-items-center">
             <div class="col-lg-8">
-                <p class="cafebara-dashboard-kicker mb-2">We are here to help</p>
-                <h1 class="display-6 fw-bold mb-2">Contact Cafébara</h1>
-                <p class="lead mb-0">
+                <p class="mb-2 cafebara-dashboard-kicker">We are here to help</p>
+                <h1 class="mb-2 fw-bold display-6">Contact Cafébara</h1>
+                <p class="mb-0 lead">
                     Send a note about the menu, your account, or an order.
                 </p>
             </div>
@@ -34,21 +35,21 @@ $labelOptions = ['class' => 'form-label fw-semibold'];
     </section>
 
     <?php if (Yii::$app->session->hasFlash('success')) : ?>
-        <section class="cafebara-contact-form-card p-4 p-lg-5 text-center" role="status">
+        <section class="p-4 p-lg-5 text-center cafebara-contact-form-card" role="status">
             <?= Html::img(Yii::getAlias('@web/Cafebara_logo.png'), [
                 'class' => 'cafebara-about-logo mb-3',
                 'alt' => '',
             ]) ?>
-            <h2 class="h3 fw-bold">Thanks for reaching out</h2>
-            <p class="text-body-secondary mb-4">
+            <h2 class="fw-bold h3">Thanks for reaching out</h2>
+            <p class="mb-4 text-body-secondary">
                 Your message has been received.
             </p>
             <?php if (
                 YII_DEBUG
-                && Yii::$app->mailer instanceof \yii\mail\BaseMailer
+                && Yii::$app->mailer instanceof BaseMailer
                 && Yii::$app->mailer->useFileTransport
             ) : ?>
-                <p class="text-body-secondary small mb-4">
+                <p class="mb-4 text-body-secondary small">
                     Development mode: the email was saved under
                     <code><?= Html::encode(Yii::getAlias(Yii::$app->mailer->fileTransportPath)) ?></code>.
                 </p>
@@ -63,13 +64,13 @@ $labelOptions = ['class' => 'form-label fw-semibold'];
                                 'class' => 'cafebara-about-logo mb-4',
                                 'alt' => '',
                             ]) ?> -->
-                    <h2 class="h4 fw-bold">How can we help?</h2>
+                    <h2 class="fw-bold h4">How can we help?</h2>
                     <p class="text-body-secondary">
                         A little context helps us understand what you need.
                     </p>
-                    <ul class="list-unstyled mb-0">
+                    <ul class="mb-0 list-unstyled">
                         <li class="d-flex gap-3">
-                            <i class="bi bi-receipt text-primary" aria-hidden="true"></i>
+                            <i class="text-primary bi bi-receipt" aria-hidden="true"></i>
                             <span>
                                 <strong class="d-block">Order question</strong>
                                 <span class="text-body-secondary small">
@@ -78,7 +79,7 @@ $labelOptions = ['class' => 'form-label fw-semibold'];
                             </span>
                         </li>
                         <li class="d-flex gap-3">
-                            <i class="bi bi-person-circle text-primary" aria-hidden="true"></i>
+                            <i class="text-primary bi bi-person-circle" aria-hidden="true"></i>
                             <span>
                                 <strong class="d-block">Account question</strong>
                                 <span class="text-body-secondary small">
@@ -87,7 +88,7 @@ $labelOptions = ['class' => 'form-label fw-semibold'];
                             </span>
                         </li>
                         <li class="d-flex gap-3">
-                            <i class="bi bi-chat-dots text-primary" aria-hidden="true"></i>
+                            <i class="text-primary bi bi-chat-dots" aria-hidden="true"></i>
                             <span>
                                 <strong class="d-block">Something else</strong>
                                 <span class="text-body-secondary small">
@@ -100,9 +101,9 @@ $labelOptions = ['class' => 'form-label fw-semibold'];
             </div>
 
             <div class="col-12 col-lg-8">
-                <section class="cafebara-contact-form-card p-4 p-lg-5">
-                    <h2 class="h4 fw-bold mb-1">Send us a message</h2>
-                    <p class="text-body-secondary mb-4">
+                <section class="p-4 p-lg-5 cafebara-contact-form-card">
+                    <h2 class="mb-1 fw-bold h4">Send us a message</h2>
+                    <p class="mb-4 text-body-secondary">
                         Complete the form below and we will review your message.
                     </p>
 
@@ -131,7 +132,7 @@ $labelOptions = ['class' => 'form-label fw-semibold'];
                                 'placeholder' => 'Share the details that will help us understand your question.',
                             ])->label('Message', $labelOptions) ?>
                         </div>
-                        <div class="col-12 d-flex flex-wrap align-items-end gap-3">
+                        <div class="col-12 d-flex flex-wrap gap-3 align-items-end">
                             <?= $form->field($model, 'verifyCode', [
                                 'options' => ['class' => 'mb-0'],
                             ])->widget(Captcha::class, [

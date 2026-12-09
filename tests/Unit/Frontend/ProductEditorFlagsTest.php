@@ -21,7 +21,9 @@ final class ProductEditorFlagsTest extends Unit
 
     public function testValidCheckboxKeepsCafebaraColor(): void
     {
-        $css = (string) file_get_contents(dirname(__DIR__, 3) . '/web/css/cafebara-theme.css');
+        $css = str_replace("
+", "
+", (string) file_get_contents(dirname(__DIR__, 3) . '/web/css/cafebara-theme.css'));
 
         self::assertStringContainsString(
             ".form-check-input.is-valid,\n.was-validated .form-check-input:valid {\n    border-color: var(--cafebara-brown);",
