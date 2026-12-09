@@ -74,7 +74,9 @@ class OrderService
                 }
 
                 $product = $products[$productId];
-                $unitPrice = $unitPriceOverride ?? (float) $product->price;
+                $options = DrinkOptions::normalize($product, $requestedItem['options'] ?? []);
+                $unitPrice = $unitPriceOverride
+                    ?? ($options === [] ? (float) $product->price : DrinkOptions::unitPrice($product, $options));
                 $total += $unitPrice * $quantity;
 
                 $item = new OrderItem([
@@ -82,6 +84,7 @@ class OrderService
                     'product_id' => $product->id,
                     'product_name' => $product->name,
                     'quantity' => $quantity,
+                    'options' => DrinkOptions::encode($options),
                     'unit_price' => number_format($unitPrice, 2, '.', ''),
                     'subtotal' => number_format($unitPrice * $quantity, 2, '.', ''),
                 ]);
@@ -143,6 +146,10 @@ class OrderService
         $transaction = Yii::$app->db->beginTransaction();
 
         try {
+            $previousOptions = [];
+            foreach (OrderItem::find()->where(['order_id' => $order->id])->all() as $previous) {
+                $previousOptions[(int) $previous->product_id] = DrinkOptions::decode($previous->options);
+            }
             OrderItem::deleteAll(['order_id' => $order->id]);
 
             $total = 0.0;
@@ -158,7 +165,12 @@ class OrderService
                 }
 
                 $product = $products[$productId];
-                $unitPrice = (float) $product->price;
+                // An edit that only changes quantities keeps the drink customization already on the order.
+                $options = DrinkOptions::normalize(
+                    $product,
+                    $requestedItem['options'] ?? $previousOptions[$productId] ?? [],
+                );
+                $unitPrice = $options === [] ? (float) $product->price : DrinkOptions::unitPrice($product, $options);
                 $total += $unitPrice * $quantity;
 
                 $item = new OrderItem([
@@ -166,6 +178,7 @@ class OrderService
                     'product_id' => $product->id,
                     'product_name' => $product->name,
                     'quantity' => $quantity,
+                    'options' => DrinkOptions::encode($options),
                     'unit_price' => number_format($unitPrice, 2, '.', ''),
                     'subtotal' => number_format($unitPrice * $quantity, 2, '.', ''),
                 ]);

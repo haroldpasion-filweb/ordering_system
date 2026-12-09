@@ -139,6 +139,7 @@ final class ProductController extends ApiController
         $data['rating'] = $rating;
         $data['stock_status'] = $product->stockStatus();
         $data['stock_label'] = $product->stockLabel();
+        $data['customization'] = \app\services\DrinkOptions::catalog($product);
 
         return $data;
     }

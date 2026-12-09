@@ -69,6 +69,9 @@ $search = strtolower(trim($order->order_number . ' ' . $customerName));
             <li class="kitchen-ticket-item">
                 <span class="kitchen-ticket-qty"><?= Html::encode((string) $item->quantity) ?>&times;</span>
                 <span class="kitchen-ticket-item-name"><?= Html::encode($item->product_name) ?></span>
+                <?php if ($item->getOptionsLabel() !== '') : ?>
+                    <small class="kitchen-ticket-item-options d-block"><?= Html::encode($item->getOptionsLabel()) ?></small>
+                <?php endif; ?>
             </li>
         <?php endforeach; ?>
     </ul>

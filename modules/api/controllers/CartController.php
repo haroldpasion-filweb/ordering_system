@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace app\modules\api\controllers;
 
 use app\services\ShoppingCart;
+use Yii;
 use yii\filters\AccessControl;
 
 final class CartController extends ApiController
@@ -45,7 +46,8 @@ final class CartController extends ApiController
     {
         $productId = $this->bodyInt('product_id', 1, PHP_INT_MAX);
         $quantity = $this->bodyInt('quantity', 1, ShoppingCart::MAX_QUANTITY);
-        (new ShoppingCart())->add($productId, $quantity);
+        $options = Yii::$app->request->getBodyParams()['options'] ?? [];
+        (new ShoppingCart())->add($productId, $quantity, is_array($options) ? $options : []);
 
         return $this->ok($this->serializeCart((new ShoppingCart())->summary()));
     }
@@ -83,7 +85,10 @@ final class CartController extends ApiController
                 'product' => $line['product']->toArray(['id', 'name', 'price'])
                     + ['image_url' => $line['product']->getImageUrl()],
                 'quantity' => $line['quantity'],
+                'unit_price' => $line['unit_price'],
                 'subtotal' => $line['subtotal'],
+                'options' => $line['options'] === [] ? null : $line['options'],
+                'options_label' => $line['options_label'],
             ],
             $summary['lines'],
         );

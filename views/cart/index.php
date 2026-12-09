@@ -65,10 +65,13 @@ $this->title = 'Shopping cart';
                                 <?php endif; ?>
                                 <div class="flex-grow-1">
                                     <h2 class="mb-1 h5"><?= Html::encode($product->name) ?></h2>
+                                    <?php if (($line['options_label'] ?? '') !== '') : ?>
+                                        <p class="mb-1 small text-body-secondary"><?= Html::encode($line['options_label']) ?></p>
+                                    <?php endif; ?>
                                     <p class="mb-1 text-body-secondary">
                                         <?= Html::encode($product->categoryRecord?->name ?? 'Cafébara menu') ?>
                                     </p>
-                                    <strong><?= Yii::$app->formatter->asCurrency($product->price) ?> each</strong>
+                                    <strong><?= Yii::$app->formatter->asCurrency($line['unit_price'] ?? $product->price) ?> each</strong>
                                 </div>
                                 <?php if (Yii::$app->user->can('cart.update')) : ?>
                                     <?= Html::beginForm(Navigation::url(Navigation::CART_UPDATE_QUANTITY, ['id' => $product->id]), 'POST', [

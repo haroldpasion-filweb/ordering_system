@@ -12,7 +12,7 @@ final class OrderItemSelection
 
     /**
      * @param array<mixed> $requestedItems
-     * @return list<array{product_id: int, quantity: int}>
+     * @return list<array{product_id: int, quantity: int, options?: array<string, mixed>}>
      */
     public static function selectedItems(array $requestedItems): array
     {
@@ -40,16 +40,19 @@ final class OrderItemSelection
                 );
             }
 
-            $combinedQuantity = ($selectedItems[$productId]['quantity'] ?? 0) + $quantity;
+            $options = is_array($requestedItem['options'] ?? null) ? $requestedItem['options'] : [];
+            ksort($options);
+            $key = $options === [] ? (string) $productId : $productId . '|' . md5(json_encode($options));
+            $combinedQuantity = ($selectedItems[$key]['quantity'] ?? 0) + $quantity;
             if ($combinedQuantity > self::MAX_QUANTITY) {
                 throw new BadRequestHttpException(
                     'Quantity cannot exceed ' . self::MAX_QUANTITY . ' per product.',
                 );
             }
-            $selectedItems[$productId] = [
+            $selectedItems[$key] = [
                 'product_id' => $productId,
                 'quantity' => $combinedQuantity,
-            ];
+            ] + ($options === [] ? [] : ['options' => $options]);
         }
 
         if ($selectedItems === []) {

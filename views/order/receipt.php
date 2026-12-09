@@ -66,7 +66,12 @@ $this->title = "Receipt for {$model->order_number}";
                 <tbody>
                     <?php foreach ($model->items as $item) : ?>
                         <tr>
-                            <td><?= Html::encode($item->product_name) ?></td>
+                            <td>
+                                <?= Html::encode($item->product_name) ?>
+                                <?php if ($item->getOptionsLabel() !== '') : ?>
+                                    <br><small class="text-body-secondary"><?= Html::encode($item->getOptionsLabel()) ?></small>
+                                <?php endif; ?>
+                            </td>
                             <td><?= Html::encode((string) $item->quantity) ?></td>
                             <td><?= Yii::$app->formatter->asCurrency($item->unit_price) ?></td>
                             <td class="text-end">

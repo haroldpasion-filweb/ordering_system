@@ -39,6 +39,9 @@ $this->title = 'Order confirmation';
                     <li class="d-flex gap-3 px-0 list-group-item justify-content-between">
                         <span>
                             <?= Html::encode($item->product_name) ?>
+                            <?php if ($item->getOptionsLabel() !== '') : ?>
+                                <small class="d-block text-body-secondary"><?= Html::encode($item->getOptionsLabel()) ?></small>
+                            <?php endif; ?>
                             <span class="text-body-secondary">× <?= Html::encode((string) $item->quantity) ?></span>
                         </span>
                         <strong><?= Yii::$app->formatter->asCurrency($item->subtotal) ?></strong>

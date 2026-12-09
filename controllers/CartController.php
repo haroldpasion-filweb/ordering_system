@@ -77,7 +77,8 @@ final class CartController extends Controller
     {
         $product = Product::findOne($id);
         $cart = new ShoppingCart();
-        $cart->add($id, $this->postedQuantity());
+        $options = $this->request->post('options', []);
+        $cart->add($id, $this->postedQuantity(), is_array($options) ? $options : []);
 
         return $this->cartResponse($cart, ($product?->name ?? 'Product') . ' added to your cart.');
     }
@@ -159,8 +160,9 @@ final class CartController extends Controller
             $cart->assertCheckoutToken($token);
 
             $items = [];
+            $options = $cart->options();
             foreach ($cart->items() as $productId => $quantity) {
-                $items[] = ['product_id' => $productId, 'quantity' => $quantity];
+                $items[] = ['product_id' => $productId, 'quantity' => $quantity, 'options' => $options[$productId] ?? []];
             }
             $order = (new OrderService())->create(
                 (int) Yii::$app->user->id,
