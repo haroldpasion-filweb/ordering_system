@@ -251,6 +251,8 @@ final class ApiCustomerCest
         $I->seeResponseCodeIs(200);
         $notifications = $this->json($I)['data'];
         $I->assertSame('Api customer notice ' . $this->suffix, $notifications[0]['message']);
+        $I->assertSame(Notification::categoryLabel(Notification::CATEGORY_SYSTEM), $notifications[0]['categoryLabel']);
+        $I->assertNotSame('', $notifications[0]['label']);
         $I->assertFalse(in_array($foreignNotification->message, array_column($notifications, 'message'), true));
 
         $notificationId = (int) $notifications[0]['id'];

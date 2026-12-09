@@ -24,30 +24,38 @@ $plain = static fn(string $value): string => str_replace('₱', 'PHP ', $value);
     <meta charset="UTF-8">
     <title><?= Html::encode($title) ?></title>
     <style>
-        @page { margin: 14mm; }
-        body { font-family: Helvetica, Arial, sans-serif; font-size: 10px; color: #222; }
-        h1 { font-size: 20px; margin: 0 0 6px; color: #4a2a17; }
-        .brand { font-size: 12px; font-weight: bold; letter-spacing: 1px; color: #89431c; }
-        .meta { color: #555; margin: 2px 0; }
+        @page { margin: 14mm 14mm 16mm; }
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 10px; color: #2b1a10; }
+        .masthead { width: 100%; border-collapse: collapse; background: #301206; }
+        .masthead td { padding: 12px 14px; vertical-align: middle; }
+        .brand { font-size: 13px; font-weight: bold; letter-spacing: 2px; color: #f8e6cb; }
+        .masthead .stamp { text-align: right; color: #d9c3a5; font-size: 8px; line-height: 1.5; }
+        h1 { font-size: 22px; margin: 14px 0 2px; color: #301206; }
+        .meta { color: #6b5546; margin: 2px 0; }
         .summary, .data { width: 100%; border-collapse: collapse; margin-top: 12px; }
-        .summary td { border: 1px solid #d8cdc4; padding: 7px; vertical-align: top; }
-        .summary .label { font-size: 8px; text-transform: uppercase; color: #777; }
-        .summary .value { font-size: 12px; font-weight: bold; }
-        .data th { background: #f2e7dc; border: 1px solid #cfc0b2; padding: 6px; text-align: left; }
-        .data td { border: 1px solid #ddd; padding: 5px 6px; }
-        .data tr:nth-child(even) td { background: #faf7f4; }
+        .summary td { border: 1px solid #e2d3bf; border-top: 3px solid #89431c; background: #fffaf5; padding: 8px; vertical-align: top; }
+        .summary .label { font-size: 8px; color: #745f52; }
+        .summary .value { font-size: 15px; font-weight: bold; color: #301206; margin-top: 2px; }
+        .data th { background: #301206; color: #f8e6cb; border: 1px solid #301206; padding: 6px; text-align: left; font-size: 9px; }
+        .data td { border-bottom: 1px solid #e8dccb; padding: 5px 6px; }
+        .data tr:nth-child(even) td { background: #fbf5ec; }
         .data td.number { text-align: right; }
+        .data th.number { text-align: right; }
         .charts { margin-top: 14px; }
-        .charts h2 { font-size: 11px; margin: 0 0 6px; color: #4a2a17; }
-        .chart-image { display: block; width: 100%; max-width: 100%; margin: 0 0 10px; border: 1px solid #ddd; break-inside: avoid; }
-        .chart-empty { color: #777; font-size: 8px; }
-        footer { margin-top: 14px; border-top: 1px solid #ddd; padding-top: 6px; color: #777; font-size: 8px; }
+        .charts h2 { font-size: 11px; margin: 0 0 6px; color: #301206; }
+        .chart-image { display: block; width: 100%; max-width: 100%; margin: 0 0 10px; border: 1px solid #e2d3bf; break-inside: avoid; }
+        .chart-empty { color: #745f52; font-size: 8px; }
+        footer { margin-top: 14px; border-top: 2px solid #89431c; padding-top: 6px; color: #745f52; font-size: 8px; }
     </style>
 </head>
 <body>
-    <div class="brand">CAFÉBARA</div>
+    <table class="masthead">
+        <tr>
+            <td class="brand">CAFÉBARA</td>
+            <td class="stamp">Generated <?= Html::encode($generatedAt) ?></td>
+        </tr>
+    </table>
     <h1><?= Html::encode($title) ?></h1>
-    <p class="meta">Generated: <?= Html::encode($generatedAt) ?></p>
     <p class="meta">Applied filters: <?= Html::encode($filterLabel) ?></p>
 
     <table class="summary">
@@ -87,7 +95,7 @@ $plain = static fn(string $value): string => str_replace('₱', 'PHP ', $value);
         <thead>
             <tr>
                 <?php foreach ($columns as $column) : ?>
-                    <th><?= Html::encode($column['label']) ?></th>
+                    <th class="<?= in_array($column['type'] ?? '', ['number', 'decimal', 'money'], true) ? 'number' : '' ?>"><?= Html::encode($column['label']) ?></th>
                 <?php endforeach; ?>
             </tr>
         </thead>

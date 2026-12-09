@@ -12,11 +12,11 @@ if ($groups === null) {
 }
 $formatter = Yii::$app->formatter;
 ?>
-<details class="drink-options mt-3" data-drink-options data-base-price="<?= Html::encode((string) $product->price) ?>">
-    <summary class="drink-options-toggle small fw-semibold">Customize</summary>
+<details class="mb-3 drink-options" data-drink-options data-base-price="<?= Html::encode((string) $product->price) ?>">
+    <summary class="fw-semibold drink-options-toggle small">Customize</summary>
     <?php foreach ($groups as $group) : ?>
-        <fieldset class="drink-options-group mt-2">
-            <legend class="small text-body-secondary mb-1"><?= Html::encode($group['label']) ?></legend>
+        <fieldset class="mt-2 drink-options-group">
+            <legend class="mb-1 text-body-secondary small"><?= Html::encode($group['label']) ?></legend>
             <div class="d-flex flex-wrap gap-1">
                 <?php foreach ($group['choices'] as $choice) : ?>
                     <?php

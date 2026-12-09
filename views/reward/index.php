@@ -39,6 +39,8 @@ $this->params['breadcrumbs'][] = $this->title;
             'description:ntext',
             [
                 'attribute' => 'point_cost',
+                'headerOptions' => ['class' => 'text-end'],
+                'contentOptions' => ['class' => 'text-end'],
                 'label' => 'Points required',
                 'value' => static fn(Reward $reward): string => Yii::$app->formatter->asInteger($reward->point_cost),
             ],

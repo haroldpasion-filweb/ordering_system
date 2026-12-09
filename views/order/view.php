@@ -113,9 +113,9 @@ $formatSeconds = static function (?int $seconds): string {
                 <thead>
                     <tr>
                         <th>Product</th>
-                        <th>Quantity</th>
-                        <th>Unit price</th>
-                        <th>Subtotal</th>
+                        <th class="text-end">Quantity</th>
+                        <th class="text-end">Unit price</th>
+                        <th class="text-end">Subtotal</th>
                         <?php if ($canViewCustomerInformation) : ?>
                             <th>Created by</th>
                             <th>Updated by</th>
@@ -131,9 +131,9 @@ $formatSeconds = static function (?int $seconds): string {
                                     <br><small class="text-body-secondary"><?= Html::encode($item->getOptionsLabel()) ?></small>
                                 <?php endif; ?>
                             </td>
-                            <td><?= Html::encode((string) $item->quantity) ?></td>
-                            <td><?= Yii::$app->formatter->asCurrency($item->unit_price) ?></td>
-                            <td>
+                            <td class="text-end"><?= Html::encode((string) $item->quantity) ?></td>
+                            <td class="text-end"><?= Yii::$app->formatter->asCurrency($item->unit_price) ?></td>
+                            <td class="text-end">
                                 <?= Yii::$app->formatter->asCurrency(
                                     $item->subtotal,
                                 ) ?>
@@ -147,8 +147,11 @@ $formatSeconds = static function (?int $seconds): string {
                 </tbody>
                 <tfoot>
                     <tr>
-                        <th colspan="<?= $canViewCustomerInformation ? 5 : 3 ?>" class="text-end">Total</th>
-                        <th><?= Yii::$app->formatter->asCurrency($model->total_amount) ?></th>
+                        <th colspan="3" class="text-end">Total</th>
+                        <th class="text-end"><?= Yii::$app->formatter->asCurrency($model->total_amount) ?></th>
+                        <?php if ($canViewCustomerInformation) : ?>
+                            <th colspan="2"></th>
+                        <?php endif; ?>
                     </tr>
                 </tfoot>
             </table>

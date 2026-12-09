@@ -31,6 +31,8 @@ $columnMeta = [
 $warningSeconds = Order::PRIORITY_WARNING_MINUTES * 60;
 $criticalSeconds = Order::PRIORITY_CRITICAL_MINUTES * 60;
 $displayFlag = $displayMode ? 'true' : 'false';
+$warningMinutes = Order::PRIORITY_WARNING_MINUTES;
+$criticalMinutes = Order::PRIORITY_CRITICAL_MINUTES;
 $this->registerJs(<<<JS
 (() => {
     const warningSeconds = {$warningSeconds};
@@ -86,17 +88,19 @@ $this->registerJs(<<<JS
             link.classList.toggle('active', displayMode);
         });
         const label = document.querySelector('[data-kitchen-display-state]');
-        if (label) label.textContent = active ? (displayMode ? 'TV display mode' : 'Fullscreen board') : 'Board view';
+        if (label) label.textContent = displayMode ? 'TV display mode' : (active ? 'Fullscreen board' : 'Board view');
     }
 
     const stateKey = 'cafebara.kitchenBoard';
     const saved = (() => { try { return JSON.parse(localStorage.getItem(stateKey) || '{}'); } catch (e) { return {}; } })();
-    let activeFilter = typeof saved.filter === 'string' ? saved.filter : 'all';
+    let activeFilter = !displayMode && typeof saved.filter === 'string' ? saved.filter : 'all';
     let autoRefresh = saved.autoRefresh !== false;
     let refreshTimer = null;
     const searchInput = document.querySelector('[data-kitchen-search]');
 
     function saveState() {
+        // TV mode always shows everything; do not overwrite the board's saved filter.
+        if (displayMode) return;
         try { localStorage.setItem(stateKey, JSON.stringify({ filter: activeFilter, autoRefresh, search: searchInput ? searchInput.value : '' })); } catch (e) {}
     }
 
@@ -141,7 +145,7 @@ $this->registerJs(<<<JS
         refreshTimer = autoRefresh ? setInterval(() => { saveState(); window.location.reload(); }, 20000) : null;
     }
 
-    if (searchInput && typeof saved.search === 'string') searchInput.value = saved.search;
+    if (searchInput && !displayMode && typeof saved.search === 'string') searchInput.value = saved.search;
     document.querySelectorAll('[data-kitchen-filter]').forEach((button) => {
         button.addEventListener('click', () => { activeFilter = button.getAttribute('data-kitchen-filter') || 'all'; applyFilters(); });
     });
@@ -152,6 +156,13 @@ $this->registerJs(<<<JS
     document.querySelectorAll('[data-kitchen-autorefresh]').forEach((button) => {
         button.addEventListener('click', () => { autoRefresh = !autoRefresh; syncAutoRefresh(); saveState(); });
     });
+
+    const clock = document.querySelector('[data-kitchen-clock]');
+    function tickClock() {
+        if (clock) clock.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+    tickClock();
+    setInterval(tickClock, 15000);
 
     refreshKitchenTimers();
     setInterval(refreshKitchenTimers, 1000);
@@ -167,21 +178,34 @@ JS, View::POS_READY);
 ?>
 <div class="kitchen-board<?= $displayMode ? ' is-display-mode' : '' ?>" data-kitchen-board>
     <header class="kitchen-board-header mb-4">
-        <div>
-            <p class="kitchen-board-kicker mb-1">Order statuses</p>
+        <div class="kitchen-board-heading">
             <h1 class="kitchen-board-title mb-0"><?= Html::encode($this->title) ?></h1>
-            <p class="kitchen-board-mode mb-0" data-kitchen-display-state><?= $displayMode ? 'Display mode on' : 'Board view' ?></p>
+            <p class="kitchen-board-mode mb-0" data-kitchen-display-state><?= $displayMode ? 'TV display mode' : 'Board view' ?></p>
         </div>
         <div class="kitchen-board-header-side">
-            <p class="kitchen-board-stats mb-0">
-                <span>Timer starts at confirmation · under 15 min · 15–29 min · 30+ min</span>
-                <span class="kitchen-board-stat-divider" aria-hidden="true">·</span>
-                <span><strong><?= Html::encode((string) $completedToday) ?></strong> completed today</span>
+            <dl class="kitchen-board-stats mb-0">
+                <div class="kitchen-board-stat">
+                    <dt>Done today</dt>
+                    <dd><?= Html::encode((string) $completedToday) ?></dd>
+                </div>
                 <?php if ($averagePreparationMinutes !== null) : ?>
-                    <span class="kitchen-board-stat-divider" aria-hidden="true">·</span>
-                    <span><strong><?= Html::encode((string) $averagePreparationMinutes) ?></strong> min average prep</span>
+                    <div class="kitchen-board-stat">
+                        <dt>Average prep</dt>
+                        <dd><?= Html::encode((string) $averagePreparationMinutes) ?><small> min</small></dd>
+                    </div>
                 <?php endif; ?>
-            </p>
+                <?php if ($displayMode) : ?>
+                    <div class="kitchen-board-stat kitchen-board-clock">
+                        <dt>Time now</dt>
+                        <dd data-kitchen-clock aria-live="off">--:--</dd>
+                    </div>
+                <?php endif; ?>
+            </dl>
+            <ul class="kitchen-board-legend list-unstyled mb-0" aria-label="Timer colors, counted from confirmation">
+                <li data-level="normal">Under <?= $warningMinutes ?> min</li>
+                <li data-level="warning"><?= $warningMinutes ?>&ndash;<?= $criticalMinutes - 1 ?> min</li>
+                <li data-level="critical"><?= $criticalMinutes ?>+ min</li>
+            </ul>
             <div class="kitchen-board-actions" aria-label="Board controls">
                 <label class="kitchen-board-search">
                     <span class="visually-hidden">Find ticket</span>

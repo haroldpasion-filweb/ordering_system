@@ -23,58 +23,41 @@ $displayName = $identity instanceof User
     : 'there';
 ?>
 
-<section class="mb-4 card border-0 dashboard-welcome-card dashboard-welcome-admin">
-    <div class="row g-4 card-body align-items-center">
-        <div class="col">
-            <span class="mb-3 dashboard-welcome-role">
-                <i class="bi bi-shield-check" aria-hidden="true"></i> Administration
-            </span>
-            <h1 class="mt-2 mb-2 h3">Welcome, <?= Html::encode($displayName) ?></h1>
-            <p class="mb-3">Manage access, keep the catalog healthy, and monitor cafe operations.</p>
-            <div class="d-flex flex-wrap gap-2">
-                <?php if (Yii::$app->user->can('user.index')) : ?>
-                    <?= Html::a('Manage people', Navigation::url(Navigation::ADMIN_USER_INDEX), ['class' => 'btn btn-cafebara-light']) ?>
-                <?php elseif (Yii::$app->user->can('user.create')) : ?>
-                    <?= Html::a('Create account', Navigation::url(Navigation::ADMIN_USER_CREATE), ['class' => 'btn btn-cafebara-light']) ?>
-                <?php endif; ?>
-                <?php if (Yii::$app->user->can('user.assignRole')) : ?>
-                    <?= Html::a('Review roles', Navigation::url(Navigation::ADMIN_ROLE_INDEX), ['class' => 'btn btn-cafebara-outline-light']) ?>
-                <?php endif; ?>
-            </div>
-        </div>
-        <div class="col-auto d-none d-sm-block">
-            <?= Html::img(Yii::getAlias('@web/Cafebara_logo.png'), [
-                'class' => 'dashboard-welcome-logo',
-                'alt' => '',
-                'aria-hidden' => 'true',
-            ]) ?>
-        </div>
+<header class="ops-strip">
+    <div>
+        <h1 class="ops-title">Welcome, <?= Html::encode($displayName) ?></h1>
+        <p class="ops-sub">Administration &middot; <?= Html::encode(Yii::$app->formatter->asDate(time(), 'full')) ?></p>
     </div>
-</section>
+    <div class="ops-actions">
+        <?php if (Yii::$app->user->can('user.index')) : ?>
+            <?= Html::a('Manage people', Navigation::url(Navigation::ADMIN_USER_INDEX), ['class' => 'btn btn-primary']) ?>
+        <?php elseif (Yii::$app->user->can('user.create')) : ?>
+            <?= Html::a('Create account', Navigation::url(Navigation::ADMIN_USER_CREATE), ['class' => 'btn btn-primary']) ?>
+        <?php endif; ?>
+        <?php if (Yii::$app->user->can('user.assignRole')) : ?>
+            <?= Html::a('Review roles', Navigation::url(Navigation::ADMIN_ROLE_INDEX), ['class' => 'btn btn-outline-primary']) ?>
+        <?php endif; ?>
+    </div>
+</header>
 
 <?= $this->render('../shared/_inventory_alert', ['lowStockItems' => $lowStockItems]) ?>
 
-<div class="row g-3 mb-4">
+<dl class="ops-tiles">
     <?php foreach (
         [
-            ["Today's revenue", Yii::$app->formatter->asCurrency($todaySales['revenue']), 'bi-cash-coin', 'Completed orders today'],
-            ["Today's orders", $todaySales['orders'], 'bi-receipt', 'All statuses today'],
-            ['Pending orders', $pendingOrderCount, 'bi-hourglass-split', 'Need attention'],
-            ['Current low stock', $lowStockCount, 'bi-exclamation-triangle', 'Below minimum'],
-        ] as [$label, $value, $icon, $caption]
+            ["Today's revenue", Yii::$app->formatter->asCurrency($todaySales['revenue']), 'Completed orders today', 'revenue'],
+            ["Today's orders", $todaySales['orders'], 'All statuses today', 'confirmed'],
+            ['Pending orders', $pendingOrderCount, 'Need attention', 'pending'],
+            ['Current low stock', $lowStockCount, 'Below minimum', 'cancelled'],
+        ] as [$label, $value, $caption, $tone]
     ) : ?>
-        <div class="col-12 col-sm-6 col-xl-3">
-            <section class="h-100 small-box cafebara-stat-card">
-                <div class="inner">
-                    <p><?= Html::encode($label) ?></p>
-                    <h3 class="cafebara-stat-value"><?= Html::encode((string) $value) ?></h3>
-                    <span><?= Html::encode($caption) ?></span>
-                </div>
-                <i class="small-box-icon bi <?= Html::encode($icon) ?>" aria-hidden="true"></i>
-            </section>
+        <div class="ops-tile" data-tone="<?= $tone ?>">
+            <dt><?= Html::encode($label) ?></dt>
+            <dd class="ops-figure"><?= Html::encode((string) $value) ?></dd>
+            <dd class="ops-caption"><?= Html::encode($caption) ?></dd>
         </div>
     <?php endforeach; ?>
-</div>
+</dl>
 
 <div class="row g-4 mb-4">
     <div class="col-12">

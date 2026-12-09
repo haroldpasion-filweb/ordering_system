@@ -60,7 +60,7 @@ $this->params['breadcrumbs'][] = $this->title;
             </div>
             <div class="p-0 card-body table-responsive">
                 <table class="mb-0 table table-striped align-middle cafebara-data-table">
-                    <thead><tr><th>Customer</th><th>Activity</th><th>Points</th><th>Date</th></tr></thead>
+                    <thead><tr><th>Customer</th><th>Activity</th><th class="text-end">Points</th><th>Date</th></tr></thead>
                     <tbody>
                         <?php if ($recentTransactions === []) : ?>
                             <tr><td colspan="4" class="py-4 text-center text-body-secondary">No loyalty activity yet.</td></tr>
@@ -69,7 +69,7 @@ $this->params['breadcrumbs'][] = $this->title;
                                 <tr>
                                     <td><?= Html::encode($transaction->user?->username ?? 'Deleted user') ?></td>
                                     <td><?= Html::encode($transaction->typeLabel) ?></td>
-                                    <td><?= ($transaction->points > 0 ? '+' : '') . Yii::$app->formatter->asInteger($transaction->points) ?></td>
+                                    <td class="text-end"><?= ($transaction->points > 0 ? '+' : '') . Yii::$app->formatter->asInteger($transaction->points) ?></td>
                                     <td><?= Yii::$app->formatter->asDatetime($transaction->created_at) ?></td>
                                 </tr>
                             <?php endforeach; ?>

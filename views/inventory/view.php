@@ -51,6 +51,8 @@ $this->params['breadcrumbs'][] = $this->title;
             'unit',
             [
                 'attribute' => 'current_stock',
+                'headerOptions' => ['class' => 'text-end'],
+                'contentOptions' => ['class' => 'text-end'],
                 'format' => 'raw',
                 'value' => static function (Inventory $inventory): string {
                     $value = Html::encode((string) $inventory->current_stock);
@@ -64,7 +66,7 @@ $this->params['breadcrumbs'][] = $this->title;
                     return $value;
                 },
             ],
-            'minimum_stock',
+            ['attribute' => 'minimum_stock', 'headerOptions' => ['class' => 'text-end'], 'contentOptions' => ['class' => 'text-end']],
             [
                 'attribute' => 'status',
                 'value' => static fn(Inventory $inventory): string => $inventory->getStatusLabel(),
@@ -92,7 +94,7 @@ $this->params['breadcrumbs'][] = $this->title;
                 'attribute' => 'transaction_type',
                 'value' => static fn(\app\models\InventoryTransaction $transaction): string => $transaction->getTypeLabel(),
             ],
-            'quantity',
+            ['attribute' => 'quantity', 'headerOptions' => ['class' => 'text-end'], 'contentOptions' => ['class' => 'text-end']],
             'remarks:ntext',
             [
                 'attribute' => 'order_id',

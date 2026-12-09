@@ -12,12 +12,12 @@ $this->title = 'Activity logs';
 $sort = Yii::$app->request->get('sort');
 $value = static fn($value): string => is_scalar($value) ? (string) $value : '';
 ?>
-<div class="d-flex flex-wrap gap-3 mb-4 justify-content-between align-items-center">
+<header class="ops-strip">
     <div>
-        <p class="mb-1 text-uppercase fw-semibold text-body-secondary small">Administration</p>
-        <h1 class="mb-0 h3"><?= Html::encode($this->title) ?></h1>
+        <h1 class="ops-title"><?= Html::encode($this->title) ?></h1>
+        <p class="ops-sub">Sign-ins, page visits and actions from web and mobile.</p>
     </div>
-</div>
+</header>
 <?= Html::beginForm(Navigation::url(Navigation::ACTIVITY_LOG_INDEX), 'get', ['class' => 'catalog-filter p-3 mb-4', 'role' => 'search']) ?>
 <div class="row g-2">
     <div class="col-12 col-md-2">
@@ -26,10 +26,10 @@ $value = static fn($value): string => is_scalar($value) ? (string) $value : '';
     <div class="col-12 col-md-2">
         <?= Html::input('text', 'ActivityLogSearch[user_id]', $value($searchModel->user_id), ['class' => 'form-control', 'placeholder' => 'User ID', 'aria-label' => 'User ID']) ?>
     </div>
-    <div class="col-12 col-md">
+    <div class="col-12 col-md-2">
         <?= Html::input('text', 'ActivityLogSearch[username]', $value($searchModel->username), ['class' => 'form-control', 'placeholder' => 'Username', 'aria-label' => 'Username']) ?>
     </div>
-    <div class="col-12 col-md">
+    <div class="col-12 col-md-2">
         <?= Html::input('text', 'ActivityLogSearch[route]', $value($searchModel->route), ['class' => 'form-control', 'placeholder' => 'Route', 'aria-label' => 'Route']) ?>
     </div>
     <div class="col-12 col-md-auto">
