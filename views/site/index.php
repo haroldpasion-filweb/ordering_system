@@ -65,7 +65,7 @@ $batchFormId = Yii::$app->user->can('cart.add') ? 'home-batch-cart' : null;
             'class' => 'form-control',
             'placeholder' => 'Search coffee, tea, or pastries',
         ]) ?>
-        <?= Html::submitButton('<i class="bi bi-search" aria-hidden="true"></i><span>Search menu</span>', [
+        <?= Html::submitButton('<i class="bi bi-search" aria-hidden="true" style="margin-right: 0.5rem;"></i><span>Search menu</span>', [
             'class' => 'btn btn-primary',
             'encode' => false,
         ]) ?>
